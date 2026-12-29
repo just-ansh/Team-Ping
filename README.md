@@ -4,7 +4,6 @@
 
 > Problem: people learning from (or collecting evidence from) YouTube hit moments worth keeping, but writing notes breaks flow and finding them later means painful scrubbing.
 > Solution: flow-preserving in-player capture → markers on the real timeline → hover to peek, click to jump back → gallery + one-tap export.
-yuvraj 
 
 ## Repo layout
 
