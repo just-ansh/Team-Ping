@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>moments — website gallery</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  body{background:var(--cream)}
+  .site{width:1600px;height:900px;display:flex;position:relative;overflow:hidden;background:
+    radial-gradient(600px 420px at 78% 8%, #FFE9D6 0%, rgba(255,233,214,0) 70%),
+    radial-gradient(520px 420px at 96% 96%, #E4F2EA 0%, rgba(228,242,234,0) 70%), var(--cream)}
+  /* ---------------- sidebar ---------------- */
+  .side{width:266px;flex:none;background:#FFFDF8;border-right:1.5px solid var(--line);padding:24px 16px 20px;display:flex;flex-direction:column;position:relative;z-index:2}
+  .logo{display:flex;align-items:center;gap:10px;padding:0 8px;margin-bottom:26px}
+  .logo .mascot{width:40px;height:40px}
+  .logo .word{font-size:26px;font-weight:800;letter-spacing:-.9px;line-height:1}
+  .logo .for{font-size:10.5px;font-weight:700;color:var(--ink-3);letter-spacing:.4px;margin-top:2px}
+  .nlabel{font-size:10px;font-weight:800;letter-spacing:1.2px;color:var(--ink-3);text-transform:uppercase;margin:0 12px 8px}
+  .ni{display:flex;align-items:center;gap:11px;height:42px;padding:0 12px;border-radius:13px;font-size:14px;font-weight:650;color:var(--ink-2);margin-bottom:4px}
+  .ni svg{width:18px;height:18px;flex:none}
+  .ni.active{background:var(--coral-soft);color:#B8441F;font-weight:750;box-shadow:inset 0 0 0 1.5px rgba(233,99,63,.18)}
+  .ni .n{margin-left:auto;font-size:11px;font-weight:800;background:#F4EADF;color:var(--ink-2);border-radius:999px;padding:2px 8px;line-height:1.3}
+  .ni.active .n{background:#fff;color:#B8441F}
+  .tagli{display:flex;align-items:center;gap:9px;height:34px;padding:0 12px;font-size:13px;font-weight:600;color:var(--ink-2)}
+  .tagli .dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .tagli .n{margin-left:auto;font-size:11px;font-weight:750;color:var(--ink-3)}
+  .dot.imp{background:var(--coral)} .dot.con{background:var(--butter)} .dot.clip{background:var(--sage)}
+  .sp{flex:1}
+  .capcard{background:linear-gradient(180deg,#FFF4E6,#FFEEDD);border:1.5px solid #F6E3CE;border-radius:18px;padding:13px 14px 13px;position:relative}
+  .capcard .ct{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px;margin-bottom:4px}
+  .capcard p{font-size:12px;color:var(--ink-2);line-height:1.45;font-weight:550;margin-bottom:9px}
+  .capcard .keys{display:flex;flex-direction:column;gap:6px;font-size:10.5px;color:var(--ink-3);font-weight:650}
+  .capcard .krow{display:flex;align-items:center;gap:3px}
+  .capcard .keys .kbd{font-size:10px}
+  .status{display:flex;align-items:center;gap:7px;font-size:11.5px;font-weight:650;color:var(--ink-2);padding:12px 6px 0}
+  .status .g{width:8px;height:8px;border-radius:50%;background:#49C08A;box-shadow:0 0 0 3px rgba(73,192,138,.22)}
+  .status span.m{margin-left:auto;color:var(--ink-3);font-weight:600}
+
+  /* ---------------- main ---------------- */
+  .main{flex:1;min-width:0;padding:28px 38px 22px;display:flex;flex-direction:column;position:relative;z-index:1}
+  .head{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+  .h1{font-size:35px;font-weight:800;letter-spacing:-1.2px;line-height:1.05;display:flex;align-items:center;gap:10px}
+  .h1 .mascot{width:40px;height:40px;transform:rotate(8deg)}
+  .sub{font-size:13px;color:var(--ink-2);font-weight:550;margin-top:7px}
+  .sub b{color:var(--ink);font-weight:750}
+  .search{margin-left:auto;width:372px;height:46px;border-radius:999px;background:#fff;border:1.5px solid var(--line);box-shadow:var(--shadow-sm);display:flex;align-items:center;gap:9px;padding:0 12px 0 16px;font-size:13.5px;color:var(--ink-3);font-weight:550}
+  .search svg{width:17px;height:17px;color:var(--ink-3)}
+  .search .kbd{margin-left:auto;font-size:11px;padding:2px 8px}
+  .filters{display:flex;align-items:center;gap:8px;margin-bottom:18px}
+  .filters .chip{height:34px;padding:0 14px;font-size:13px;gap:5px;font-weight:700}
+  .chain{background:#2E2A27;color:#fff}
+  .filters .chip.off{background:#fff;border:1.5px solid var(--line);color:var(--ink-2)}
+  .filters .chip.imp.on{background:var(--coral-soft);color:#B8441F;border:1.5px solid #FFC9B3}
+  .filters .chip.con.on{background:var(--butter-soft);color:var(--butter-deep);border:1.5px solid #FFE08F}
+  .filters .chip.clip.on{background:var(--sage-soft);color:var(--sage-deep);border:1.5px solid #BFE2D2}
+  .filters .new{border:1.5px dashed var(--line-2);background:transparent;color:var(--ink-3)}
+  .sort{margin-left:auto;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:999px;background:#fff;border:1.5px solid var(--line);font-size:12.5px;font-weight:650;color:var(--ink-2)}
+
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;flex:1;min-height:0}
+  .card{background:#fff;border-radius:22px;padding:15px 15px 15px;box-shadow:0 14px 34px rgba(90,55,25,.11),0 2px 6px rgba(90,55,25,.05);display:flex;flex-direction:column;min-height:0}
+  .thumb{position:relative;height:196px;border-radius:15px;overflow:hidden;flex:none}
+  .thumb svg{width:100%;height:100%}
+  .count{position:absolute;left:10px;top:10px;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:rgba(255,251,245,.95);color:var(--ink);font-size:11.5px;font-weight:750;box-shadow:0 2px 6px rgba(20,10,0,.18)}
+  .count i{width:7px;height:7px;border-radius:50%;background:var(--coral);display:block}
+  .dur{position:absolute;right:10px;bottom:10px;background:rgba(20,15,25,.8);color:#fff;font-size:11px;font-weight:700;border-radius:7px;padding:2px 7px;font-variant-numeric:tabular-nums}
+  .ctitle{font-size:17.5px;font-weight:800;letter-spacing:-.35px;margin:12px 2px 2px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cmeta{font-size:11.5px;color:var(--ink-3);margin:0 2px 10px;font-weight:600}
+  .minitl{position:relative;height:6px;border-radius:4px;background:#F3E8DA;margin:2px 2px 13px;flex:none}
+  .minitl .mp{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);border:2px solid #fff;box-shadow:0 1px 3px rgba(60,30,10,.25)}
+  .mp.imp{background:var(--coral)} .mp.con{background:var(--butter)} .mp.clip{background:var(--sage)}
+  .mrow{padding:9px 11px 10px;border-radius:13px;background:#FFFBF5;border:1.5px solid #F7ECDF;margin-bottom:7px}
+  .mrow .l1{display:flex;align-items:center;gap:7px;margin-bottom:3px}
+  .mrow .mdot{width:8px;height:8px;border-radius:50%;flex:none}
+  .mdot.imp{background:var(--coral)} .mdot.con{background:var(--butter)} .mdot.clip{background:var(--sage)}
+  .mrow .ts{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.1px}
+  .tagmini{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:10.5px;font-weight:750}
+  .tagmini.imp{background:var(--coral-soft);color:#B8441F} .tagmini.con{background:var(--butter-soft);color:var(--butter-deep)} .tagmini.clip{background:var(--sage-soft);color:var(--sage-deep)}
+  .mrow .txt{font-size:12.5px;font-weight:550;color:var(--ink);padding-left:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+  .more{font-size:11.5px;font-weight:750;color:var(--coral-deep);margin:1px 2px 0}
+  .cfoot{margin-top:auto;padding-top:11px;display:flex;gap:8px}
+  .cfoot .btn{height:38px;font-size:12.5px;flex:1;gap:6px;padding:0 10px}
+  .cfoot .btn.ghost{flex:.92;background:#fff;border:1.5px solid var(--line-2);color:var(--ink);box-shadow:none}
+  .banner{margin-top:16px;height:54px;flex:none;border-radius:18px;background:linear-gradient(90deg,#EAF5EF,#FFF8E8);border:1.5px solid #E3EFE6;display:flex;align-items:center;gap:11px;padding:0 14px 0 12px}
+  .banner .mascot{width:32px;height:32px}
+  .banner .t{font-size:12.5px;font-weight:600;color:#2F5E4C}
+  .banner .t b{color:#234A3B}
+  .banner .btn{margin-left:auto;height:34px;font-size:12.5px;background:#fff;border:1.5px solid #CBE5D8;color:#2F5E4C;box-shadow:none}
+</style>
+</head>
+<body>
+<div class="site">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="side">
+    <div class="logo">
+      <svg class="mascot" viewBox="0 0 64 64"><path d="M32 9c13.5 0 22 9.5 22 23 0 14.5-8.5 25-22 25S10 46.5 10 32C10 18.5 18.5 9 32 9z" fill="#FF8A65"/><path d="M32 9c1-5 5-7 8-5-2 2-2.5 5-2.5 7" fill="#3F8668"/><ellipse cx="24" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><ellipse cx="40" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><circle cx="25.2" cy="29.4" r="1.1" fill="#fff"/><circle cx="41.2" cy="29.4" r="1.1" fill="#fff"/><path d="M26.5 40.5c3.2 3.4 8.2 3.4 11.4 0" stroke="#2E2A27" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="17.5" cy="38" r="3.6" fill="#E9633F" opacity=".5"/><circle cx="46.5" cy="38" r="3.6" fill="#E9633F" opacity=".5"/></svg>
+      <div>
+        <div class="word">moments</div>
+        <div class="for">for YouTube</div>
+      </div>
+    </div>
+
+    <div class="nlabel">Workspace</div>
+    <div class="ni active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg>
+      Gallery <span class="n">3</span>
+    </div>
+    <div class="ni">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      All notes <span class="n">13</span>
+    </div>
+    <div class="ni">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 11 3.8H4v7l9.6 9.6a2 2 0 0 0 2.8 0l4.2-4.2a2 2 0 0 0 0-2.8z"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/></svg>
+      Tags
+    </div>
+    <div class="ni">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>
+      Export
+    </div>
+
+    <div style="height:14px"></div>
+    <div class="nlabel">Tags</div>
+    <div class="tagli">🔥 important <span class="n">6</span></div>
+    <div class="tagli">❓ confusing <span class="n">3</span></div>
+    <div class="tagli">📌 clip <span class="n">4</span></div>
+
+    <div class="sp"></div>
+
+    <div class="capcard">
+      <div class="ct"><svg class="mascot sm" viewBox="0 0 64 64"><path d="M32 9c13.5 0 22 9.5 22 23 0 14.5-8.5 25-22 25S10 46.5 10 32C10 18.5 18.5 9 32 9z" fill="#FF8A65"/><path d="M32 9c1-5 5-7 8-5-2 2-2.5 5-2.5 7" fill="#3F8668"/><ellipse cx="24" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><ellipse cx="40" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><path d="M26.5 40.5c3.2 3.4 8.2 3.4 11.4 0" stroke="#2E2A27" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg> Capture on YouTube</div>
+      <p>Press this shortcut on any video to save a moment — it lands here instantly.</p>
+      <div class="keys"><span class="krow"><span class="kbd">Alt</span><span class="kbd">Shift</span><span class="kbd">M</span> capture</span><span class="krow"><span class="kbd">Alt</span><span class="kbd">Shift</span><span class="kbd">L</span> open library</span></div>
+    </div>
+    <div class="status"><span class="g"></span> Extension connected <span class="m">synced just now</span></div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <div class="head">
+      <div>
+        <div class="h1">Your Moments
+          <svg class="mascot" viewBox="0 0 64 64"><path d="M32 9c13.5 0 22 9.5 22 23 0 14.5-8.5 25-22 25S10 46.5 10 32C10 18.5 18.5 9 32 9z" fill="#FF8A65"/><path d="M32 9c1-5 5-7 8-5-2 2-2.5 5-2.5 7" fill="#3F8668"/><ellipse cx="24" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><ellipse cx="40" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><circle cx="25.2" cy="29.4" r="1.1" fill="#fff"/><circle cx="41.2" cy="29.4" r="1.1" fill="#fff"/><path d="M26.5 40.5c3.2 3.4 8.2 3.4 11.4 0" stroke="#2E2A27" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="17.5" cy="38" r="3.6" fill="#E9633F" opacity=".5"/><circle cx="46.5" cy="38" r="3.6" fill="#E9633F" opacity=".5"/></svg>
+        </div>
+        <div class="sub"><b>3 videos</b> · <b>13 moments</b> captured · saved as you watch ✨</div>
+      </div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        Search notes, videos, tags…
+        <span class="kbd">/</span>
+      </div>
+    </div>
+
+    <div class="filters">
+      <span class="chip chain">All &nbsp;13</span>
+      <span class="chip imp on">🔥 important &nbsp;6</span>
+      <span class="chip con on">❓ confusing &nbsp;3</span>
+      <span class="chip clip on">📌 clip &nbsp;4</span>
+      <span class="chip new">＋ New tag</span>
+      <span class="sort">Sort: Recently saved <span style="opacity:.6">▾</span></span>
+    </div>
+
+    <div class="grid">
+      <!-- ======== CARD 1 ======== -->
+      <article class="card">
+        <div class="thumb">
+          <svg viewBox="0 0 404 214" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="g1bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4F4278"/><stop offset="1" stop-color="#1F1930"/></linearGradient>
+              <linearGradient id="g1hill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9381F5"/><stop offset=".55" stop-color="#FF8A65"/><stop offset="1" stop-color="#FFD166"/></linearGradient>
+              <radialGradient id="g1ball" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#FFF6DC"/><stop offset=".45" stop-color="#FFD166"/><stop offset="1" stop-color="#F5764C"/></radialGradient>
+            </defs>
+            <rect width="404" height="214" fill="url(#g1bg)"/>
+            <circle cx="64" cy="36" r="70" fill="#7B63E8" opacity=".42"/>
+            <circle cx="350" cy="40" r="60" fill="#FF8A65" opacity=".3"/>
+            <path d="M0 132 C 60 72 112 76 162 112 S 252 150 312 102 S 372 62 404 88 L404 214 L0 214 Z" fill="#4B3D86" opacity=".88"/>
+            <path d="M0 164 C 50 122 100 118 150 142 C 190 160 212 200 250 200 C 292 200 322 142 362 130 C 382 124 396 130 404 138 L404 214 L0 214 Z" fill="url(#g1hill)"/>
+            <path d="M42 170 C 92 160 114 134 154 140 C 190 146 210 190 242 196" fill="none" stroke="#fff" stroke-width="3.2" stroke-dasharray="1.5 8.5" stroke-linecap="round" opacity=".9"/>
+            <circle cx="268" cy="188" r="22" fill="url(#g1ball)"/>
+            <ellipse cx="261" cy="180" rx="6" ry="4" fill="#fff" opacity=".7" transform="rotate(-25 261 180)"/>
+            <rect x="286" y="28" width="94" height="28" rx="10" fill="#1C1728" opacity=".55"/>
+            <text x="298" y="47" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#FFE3B0">loss ↓ 0.19</text>
+          </svg>
+          <span class="count"><i></i>5 moments</span>
+          <span class="dur">31:08</span>
+        </div>
+        <div class="ctitle">Gradient Descent, Visually Explained</div>
+        <div class="cmeta">ML Illustrated · 128K views · last saved 2h ago</div>
+        <div class="minitl">
+          <span class="mp clip" style="left:10%"></span><span class="mp con" style="left:24%"></span><span class="mp imp" style="left:40.2%"></span><span class="mp con" style="left:57.9%"></span><span class="mp clip" style="left:77.9%"></span>
+        </div>
+        <div class="mrow">
+          <div class="l1"><span class="mdot imp"></span><span class="ts">12:34</span><span class="tagmini imp">🔥 important</span></div>
+          <div class="txt">gradient descent = walking downhill to the minimum</div>
+        </div>
+        <div class="mrow">
+          <div class="l1"><span class="mdot con"></span><span class="ts">18:02</span><span class="tagmini con">❓ confusing</span></div>
+          <div class="txt">why does the learning rate matter?</div>
+        </div>
+        <div class="mrow">
+          <div class="l1"><span class="mdot clip"></span><span class="ts">24:15</span><span class="tagmini clip">📌 clip</span></div>
+          <div class="txt">recap clip · three knobs to tune</div>
+        </div>
+        <div class="more">＋ 2 more moments</div>
+        <div class="cfoot">
+          <span class="btn coral"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.6"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Copy study guide</span>
+          <span class="btn ghost"><svg width="11" height="11" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>Open on YouTube</span>
+        </div>
+      </article>
+
+      <!-- ======== CARD 2 ======== -->
+      <article class="card">
+        <div class="thumb">
+          <svg viewBox="0 0 404 214" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="g2bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E4F3EA"/><stop offset="1" stop-color="#FFF1D2"/></linearGradient>
+            </defs>
+            <rect width="404" height="214" fill="url(#g2bg)"/>
+            <circle cx="36" cy="196" r="80" fill="#FFD166" opacity=".35"/>
+            <circle cx="380" cy="20" r="70" fill="#7FB69E" opacity=".28"/>
+            <rect x="44" y="32" width="128" height="56" rx="13" fill="#7FB69E"/>
+            <rect x="182" y="32" width="62" height="56" rx="13" fill="#FFD166"/>
+            <rect x="254" y="32" width="52" height="56" rx="13" fill="#FF8A65"/>
+            <rect x="316" y="32" width="44" height="56" rx="13" fill="#B9A7F5"/>
+            <rect x="44" y="98" width="86" height="58" rx="13" fill="#2E2A27"/>
+            <rect x="140" y="98" width="118" height="58" rx="13" fill="#FFFFFF"/>
+            <rect x="268" y="98" width="92" height="58" rx="13" fill="#FFE5DA"/>
+            <g fill="#fff" opacity=".85"><rect x="58" y="46" width="52" height="7" rx="3.5"/><rect x="58" y="60" width="84" height="6" rx="3" opacity=".6"/><rect x="58" y="72" width="64" height="6" rx="3" opacity=".6"/></g>
+            <rect x="192" y="46" width="40" height="7" rx="3.5" fill="#A06F0A" opacity=".8"/><rect x="192" y="60" width="28" height="6" rx="3" fill="#A06F0A" opacity=".5"/>
+            <g fill="#fff" opacity=".9"><rect x="58" y="112" width="34" height="7" rx="3.5"/><rect x="58" y="126" width="58" height="6" rx="3" opacity=".55"/><rect x="58" y="138" width="44" height="6" rx="3" opacity=".55"/></g>
+            <g fill="#7FB69E"><rect x="154" y="112" width="44" height="7" rx="3.5"/></g>
+            <g fill="#D9CDBF"><rect x="154" y="126" width="88" height="6" rx="3"/><rect x="154" y="138" width="68" height="6" rx="3"/></g>
+            <rect x="282" y="112" width="40" height="7" rx="3.5" fill="#E9633F" opacity=".85"/><rect x="282" y="126" width="62" height="6" rx="3" fill="#E9633F" opacity=".45"/><rect x="282" y="138" width="48" height="6" rx="3" fill="#E9633F" opacity=".45"/>
+            <!-- floating code pill -->
+            <g transform="rotate(-2 200 180)">
+              <rect x="26" y="164" width="352" height="32" rx="12" fill="#2E2A27"/>
+              <circle cx="44" cy="180" r="4" fill="#FF8A65"/><circle cx="57" cy="180" r="4" fill="#FFD166"/><circle cx="70" cy="180" r="4" fill="#7FB69E"/>
+              <text x="86" y="184.5" font-family="Cascadia Mono, Consolas, monospace" font-size="12" font-weight="600" fill="#FFF6EC">grid-template-columns: <tspan fill="#FFD166">1fr 2fr 1fr</tspan></text>
+            </g>
+          </svg>
+          <span class="count"><i style="background:var(--sage)"></i>3 moments</span>
+          <span class="dur">10:24</span>
+        </div>
+        <div class="ctitle">CSS Grid in 10 Minutes</div>
+        <div class="cmeta">Layout Club · 74K views · last saved yesterday</div>
+        <div class="minitl">
+          <span class="mp clip" style="left:22%"></span><span class="mp imp" style="left:48%"></span><span class="mp con" style="left:71%"></span>
+        </div>
+        <div class="mrow">
+          <div class="l1"><span class="mdot clip"></span><span class="ts">02:41</span><span class="tagmini clip">📌 clip</span></div>
+          <div class="txt">grid-template-columns in one line</div>
+        </div>
+        <div class="mrow">
+          <div class="l1"><span class="mdot imp"></span><span class="ts">05:12</span><span class="tagmini imp">🔥 important</span></div>
+          <div class="txt">1fr = share the leftovers 🍰</div>
+        </div>
+        <div class="mrow">
+          <div class="l1"><span class="mdot con"></span><span class="ts">07:30</span><span class="tagmini con">❓ confusing</span></div>
+          <div class="txt">auto-fit vs auto-fill — when to use which?</div>
+        </div>
+        <div class="cfoot">
+          <span class="btn coral"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.6"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Copy study guide</span>
+          <span class="btn ghost"><svg width="11" height="11" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>Open on YouTube</span>
+        </div>
+      </article>
+
+      <!-- ======== CARD 3 ======== -->
+      <article class="card">
+        <div class="thumb">
+          <svg viewBox="0 0 404 214" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <linearGradient id="g3bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#BFE4F2"/><stop offset=".6" stop-color="#E8F1E4"/><stop offset="1" stop-color="#FFEFC8"/></linearGradient>
+              <linearGradient id="g3bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FB69E"/><stop offset="1" stop-color="#4B8C71"/></linearGradient>
+            </defs>
+            <rect width="404" height="214" fill="url(#g3bg)"/>
+            <circle cx="330" cy="46" r="34" fill="#FFD166" opacity=".9"/>
+            <circle cx="330" cy="46" r="52" fill="#FFD166" opacity=".3"/>
+            <path d="M40 168 H372" stroke="#2E2A27" stroke-opacity=".18" stroke-width="1.5"/>
+            <path d="M40 132 H372 M40 96 H372" stroke="#2E2A27" stroke-opacity=".08" stroke-width="1.5" stroke-dasharray="4 5"/>
+            <!-- bars -->
+            <rect x="62" y="118" width="28" height="50" rx="7" fill="#B9A7F5"/>
+            <rect x="100" y="102" width="28" height="66" rx="7" fill="#7FB69E"/>
+            <rect x="138" y="110" width="28" height="58" rx="7" fill="#FF8A65"/>
+            <rect x="176" y="76" width="28" height="92" rx="7" fill="url(#g3bar)"/>
+            <rect x="214" y="90" width="28" height="78" rx="7" fill="#FFD166"/>
+            <rect x="252" y="58" width="28" height="110" rx="7" fill="#2E2A27"/>
+            <!-- trend line -->
+            <path d="M76 106 L114 88 L152 94 L190 58 L228 70 L266 36 L306 44" fill="none" stroke="#E9633F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="266" cy="36" r="6.5" fill="#fff" stroke="#E9633F" stroke-width="3.5"/>
+            <circle cx="190" cy="58" r="5" fill="#fff" stroke="#E9633F" stroke-width="3"/>
+            <!-- labels -->
+            <rect x="236" y="18" width="148" height="30" rx="11" fill="#2E2A27" opacity=".85"/>
+            <text x="250" y="38" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="750" fill="#FFE3B0">🌍 1.5°C · quote 04:08</text>
+          </svg>
+          <span class="count"><i style="background:var(--butter)"></i>5 moments</span>
+          <span class="dur">27:45</span>
+        </div>
+        <div class="ctitle">Climate Report Briefing — Evidence</div>
+        <div class="cmeta">Global Classroom · 22K views · last saved 2d ago</div>
+        <div class="minitl">
+          <span class="mp clip" style="left:15%"></span><span class="mp imp" style="left:35.5%"></span><span class="mp clip" style="left:51.8%"></span><span class="mp con" style="left:66%"></span><span class="mp clip" style="left:92%"></span>
+        </div>
+        <div class="mrow">
+          <div class="l1"><span class="mdot clip"></span><span class="ts">04:08</span><span class="tagmini clip">📌 clip</span></div>
+          <div class="txt">“1.5°C threshold” — exact quote, chart 2</div>
+        </div>
+        <div class="mrow">
+          <div class="l1"><span class="mdot imp"></span><span class="ts">09:51</span><span class="tagmini imp">🔥 important</span></div>
+          <div class="txt">2030 emissions gap: 23 gigatonnes</div>
+        </div>
+        <div class="mrow">
+          <div class="l1"><span class="mdot clip"></span><span class="ts">14:22</span><span class="tagmini clip">📌 clip</span></div>
+          <div class="txt">sea-level figure — footnote 3 on slide 12</div>
+        </div>
+        <div class="more">＋ 2 more moments</div>
+        <div class="cfoot">
+          <span class="btn coral"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2.6"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>Copy evidence list</span>
+          <span class="btn ghost"><svg width="11" height="11" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg>Open on YouTube</span>
+        </div>
+      </article>
+    </div>
+
+    <div class="banner">
+      <svg class="mascot" viewBox="0 0 64 64"><path d="M32 9c13.5 0 22 9.5 22 23 0 14.5-8.5 25-22 25S10 46.5 10 32C10 18.5 18.5 9 32 9z" fill="#FF8A65"/><path d="M32 9c1-5 5-7 8-5-2 2-2.5 5-2.5 7" fill="#3F8668"/><ellipse cx="24" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><ellipse cx="40" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><path d="M26.5 40.5c3.2 3.4 8.2 3.4 11.4 0" stroke="#2E2A27" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+      <span class="t"><b>Psst —</b> every card here is live from your timeline. Hover a pin on YouTube to peek at its note, click it to jump straight back.</span>
+      <span class="btn">Open YouTube ↗</span>
+    </div>
+  </main>
+</div>
+</body>
+</html>

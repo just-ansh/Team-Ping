@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>moments — landing hero</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  body{background:var(--cream)}
+  .page{position:relative;width:1600px;height:900px;display:flex;flex-direction:column;padding:0 64px;overflow:hidden;background:
+    radial-gradient(620px 460px at 88% 6%, #FFE6C4 0%, rgba(255,230,196,0) 68%),
+    radial-gradient(560px 480px at 4% 78%, #E2F1E8 0%, rgba(226,241,232,0) 68%),
+    radial-gradient(520px 420px at 74% 96%, #FFE3D3 0%, rgba(255,227,211,0) 70%), var(--cream)}
+  .bgdot{position:absolute;inset:0;background-image:radial-gradient(rgba(140,110,80,.10) 1.2px, transparent 1.3px);background-size:26px 26px;opacity:.5;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.7),transparent 55%);mask-image:linear-gradient(180deg,rgba(0,0,0,.7),transparent 55%)}
+
+  /* ---------- nav ---------- */
+  .nav{height:84px;flex:none;display:flex;align-items:center;gap:34px;position:relative;z-index:5}
+  .nav .brand{gap:10px}
+  .nav .brand .mascot{width:38px;height:38px}
+  .nav .brand .word{font-size:27px;font-weight:800;letter-spacing:-1px}
+  .nav .forpill{font-size:10.5px;font-weight:750;color:var(--ink-2);background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:3px 9px;margin-left:-2px}
+  .nav .links{display:flex;gap:28px;margin-left:26px;font-size:14px;font-weight:650;color:var(--ink-2)}
+  .nav .links span.on{color:var(--ink);font-weight:750}
+  .nav .right{margin-left:auto;display:flex;align-items:center;gap:10px}
+  .nav .btn{height:44px;font-size:14px;padding:0 20px}
+
+  /* ---------- hero ---------- */
+  .hero{flex:1;min-height:0;display:flex;align-items:center;gap:30px;position:relative;z-index:2}
+  .copy{width:668px;flex:none;padding-bottom:6px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 15px 0 12px;border-radius:999px;background:#fff;border:1.5px solid var(--line);box-shadow:var(--shadow-sm);font-size:12.5px;font-weight:750;color:var(--ink-2)}
+  .live{width:8px;height:8px;border-radius:50%;background:#49C08A;box-shadow:0 0 0 3px rgba(73,192,138,.22)}
+  .h1{font-size:62px;font-weight:800;letter-spacing:-2.4px;line-height:1.05;margin:20px 0 20px;color:var(--ink)}
+  .h1 .accent{color:#E9633F}
+  .h1 .hl{background:linear-gradient(180deg,transparent 60%,#FFD166 60%,#FFD166 92%,transparent 92%);padding:0 4px;margin-left:-2px}
+  .sub{font-size:18px;line-height:1.52;color:var(--ink-2);font-weight:520;max-width:590px;letter-spacing:-.1px}
+  .sub b{color:var(--ink);font-weight:750}
+  .ctas{display:flex;align-items:center;gap:12px;margin-top:26px}
+  .ctas .btn{height:54px;font-size:16px;padding:0 26px;gap:9px}
+  .ctas .btn.ghost{padding:0 20px 0 12px}
+  .playcir{width:32px;height:32px;border-radius:50%;background:var(--coral-soft);display:grid;place-items:center;color:#B8441F}
+  .playcir i{width:0;height:0;border-left:8px solid #B8441F;border-top:5px solid transparent;border-bottom:5px solid transparent;margin-left:2px}
+  .meta{display:flex;align-items:center;gap:16px;margin-top:22px;font-size:12.5px;font-weight:650;color:var(--ink-2)}
+  .meta .mi{display:inline-flex;align-items:center;gap:6px}
+  .meta .kbd{font-size:10.5px}
+
+  /* ---------- product visual ---------- */
+  .visual{position:relative;flex:1;height:560px;min-width:0}
+  .halo{position:absolute;border-radius:50%;filter:blur(2px)}
+  .halo.a{width:430px;height:430px;right:-30px;top:-20px;background:radial-gradient(circle at 35% 35%,#FFE08F,#FFD166 55%,rgba(255,209,102,0) 72%);opacity:.65}
+  .halo.b{width:330px;height:330px;left:-50px;bottom:-50px;background:radial-gradient(circle at 50% 50%,#BFE2D2,#7FB69E 60%,rgba(127,182,158,0) 74%);opacity:.55}
+  .halo.c{width:200px;height:200px;right:40px;bottom:10px;background:radial-gradient(circle at 50% 50%,#FFD9C9,#FFB59B 60%,rgba(255,181,155,0) 74%);opacity:.7}
+  .frame{position:absolute;left:34px;top:22px;width:600px;padding:10px;background:#fff;border-radius:30px;box-shadow:0 36px 70px rgba(80,45,20,.22),0 8px 20px rgba(80,45,20,.10);transform:rotate(-1.2deg);z-index:2}
+  .player.mini{border-radius:22px;background:#2E2542}
+  .player.mini .top-tag{left:12px;top:12px;height:25px;font-size:11px;padding:0 10px}
+  .player.mini .controls{padding:20px 12px 8px}
+  .player.mini .pbar{margin-bottom:8px}
+  .player.mini .pctrl{font-size:10.5px;height:18px;gap:10px}
+
+  .tipcard{position:absolute;left:-8px;bottom:78px;width:318px;background:#FFFBF5;border-radius:20px;padding:13px 15px 12px;box-shadow:0 26px 50px rgba(60,35,15,.28),inset 0 0 0 1px rgba(255,255,255,.6);transform:rotate(1.4deg);z-index:4}
+  .tipcard .peek{position:absolute;right:-12px;top:-26px;width:50px;height:50px;transform:rotate(8deg);filter:drop-shadow(0 6px 8px rgba(30,15,5,.3))}
+  .tip-top{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+  .tip-time{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums}
+  .tip-top .chip{height:23px;font-size:11px;padding:0 9px}
+  .tip-note{font-size:15.5px;font-weight:650;line-height:1.35;letter-spacing:-.1px;white-space:nowrap}
+  .tip-foot{display:flex;align-items:center;justify-content:space-between;margin-top:9px;padding-top:8px;border-top:1.5px dashed var(--line-2)}
+  .tip-foot .h{font-size:10.5px;color:var(--ink-3);font-weight:600}
+  .tip-foot .jb{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 12px;border-radius:999px;background:linear-gradient(180deg,#FF9E7E,#F5744C);color:#fff;font-size:11.5px;font-weight:750;box-shadow:0 6px 14px rgba(233,99,63,.34),inset 0 1px 0 rgba(255,255,255,.4)}
+
+  .toast{position:absolute;right:2px;top:14px;display:flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:7px 15px 7px 7px;font-weight:750;font-size:13.5px;box-shadow:0 16px 32px rgba(60,35,15,.18);transform:rotate(2.2deg);z-index:5}
+  .toast .tick{width:26px;height:26px;border-radius:50%;background:#DDF3E9;color:#2E8B62;display:grid;place-items:center;font-size:13px;font-weight:800}
+
+  .mascotbig{position:absolute;left:300px;bottom:74px;width:74px;height:74px;transform:rotate(7deg);filter:drop-shadow(0 10px 12px rgba(60,30,10,.22));z-index:4}
+
+  .keyhint{position:absolute;right:-6px;bottom:84px;display:flex;align-items:center;gap:6px;background:#2E2A27;color:#FFF6EC;border-radius:16px;padding:10px 14px;font-size:12.5px;font-weight:650;box-shadow:0 16px 32px rgba(30,20,10,.32);transform:rotate(-2deg);z-index:4}
+  .keyhint .kbd{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);color:#FFF6EC;font-size:10.5px}
+  .keyhint .sp{width:6px}
+  .caption{position:absolute;left:52%;transform:translateX(-50%);bottom:26px;font-size:12.5px;font-weight:650;color:var(--ink-2);display:flex;align-items:center;gap:6px;white-space:nowrap;z-index:3}
+
+  /* ---------- steps strip ---------- */
+  .steps{flex:none;display:flex;gap:18px;margin-bottom:24px;position:relative;z-index:3}
+  .step{flex:1;background:#fff;border:1.5px solid #F5E9DB;border-radius:22px;padding:15px 18px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 24px rgba(90,55,25,.07)}
+  .sicon{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:23px;flex:none}
+  .sicon.c1{background:var(--coral-soft)} .sicon.c2{background:var(--butter-soft)} .sicon.c3{background:var(--sage-soft)}
+  .snum{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--coral-deep);text-transform:uppercase;margin-bottom:2px}
+  .stitle{font-size:14.5px;font-weight:800;letter-spacing:-.2px;line-height:1.25;margin-bottom:3px}
+  .sdesc{font-size:12.5px;color:var(--ink-2);line-height:1.42;font-weight:520}
+  .sdesc b{color:var(--ink);font-weight:750}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="bgdot"></div>
+
+  <!-- NAV -->
+  <div class="nav">
+    <span class="brand">
+      <svg class="mascot" viewBox="0 0 64 64"><path d="M32 9c13.5 0 22 9.5 22 23 0 14.5-8.5 25-22 25S10 46.5 10 32C10 18.5 18.5 9 32 9z" fill="#FF8A65"/><path d="M32 9c1-5 5-7 8-5-2 2-2.5 5-2.5 7" fill="#3F8668"/><ellipse cx="24" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><ellipse cx="40" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><circle cx="25.2" cy="29.4" r="1.1" fill="#fff"/><circle cx="41.2" cy="29.4" r="1.1" fill="#fff"/><path d="M26.5 40.5c3.2 3.4 8.2 3.4 11.4 0" stroke="#2E2A27" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="17.5" cy="38" r="3.6" fill="#E9633F" opacity=".5"/><circle cx="46.5" cy="38" r="3.6" fill="#E9633F" opacity=".5"/></svg>
+      <span class="word">moments</span>
+      <span class="forpill">for YouTube</span>
+    </span>
+    <span class="links"><span class="on">Home</span><span>How it works</span><span>Gallery</span><span>GitHub</span></span>
+    <span class="right">
+      <span class="btn ghost">Open gallery →</span>
+      <span class="btn coral">Add to Chrome</span>
+    </span>
+  </div>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="copy">
+      <span class="eyebrow"><span class="live"></span> Website + Chrome extension · cozy by design</span>
+      <div class="h1">Don’t bookmark<br>the video.<br><span class="accent">Capture</span> <span class="hl">the moment.</span></div>
+      <div class="sub">One shortcut saves <b>the exact second + your note</b> right on YouTube. Hover the timeline to peek, click to jump back — then copy a <b>study guide</b> or evidence list in one tap.</div>
+      <div class="ctas">
+        <span class="btn coral">Add to Chrome <span style="font-size:18px;line-height:1">→</span></span>
+        <span class="btn ghost"><span class="playcir"><i></i></span> See how it works</span>
+      </div>
+      <div class="meta">
+        <span class="mi"><span class="kbd">Alt</span><span class="kbd">Shift</span><span class="kbd">M</span> capture</span>
+        <span class="mi"><span class="kbd">Alt</span><span class="kbd">Shift</span><span class="kbd">L</span> library</span>
+        <span class="mi"><span style="color:#2E8B62;font-weight:800">✓</span> No sign-up needed</span>
+      </div>
+    </div>
+
+    <div class="visual">
+      <div class="halo a"></div><div class="halo b"></div><div class="halo c"></div>
+
+      <!-- mini player card -->
+      <div class="frame">
+        <div class="player mini">
+          <svg class="scene" viewBox="0 0 580 326" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <radialGradient id="mbg" cx="25%" cy="15%" r="95%"><stop offset="0" stop-color="#4C4074"/><stop offset=".55" stop-color="#2E2542"/><stop offset="1" stop-color="#1C1728"/></radialGradient>
+              <linearGradient id="mh1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9381F5"/><stop offset=".55" stop-color="#FF8A65"/><stop offset="1" stop-color="#FFD166"/></linearGradient>
+              <linearGradient id="mh2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6553C4"/><stop offset="1" stop-color="#3A2E63"/></linearGradient>
+              <linearGradient id="mh3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4B3D86"/><stop offset="1" stop-color="#2A2147"/></linearGradient>
+              <radialGradient id="mball" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#FFF6DC"/><stop offset=".45" stop-color="#FFD166"/><stop offset="1" stop-color="#F5764C"/></radialGradient>
+              <filter id="mglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
+            </defs>
+            <rect width="580" height="326" fill="url(#mbg)"/>
+            <circle cx="92" cy="42" r="74" fill="#7B63E8" opacity=".4" filter="url(#mglow)"/>
+            <circle cx="490" cy="50" r="66" fill="#FF8A65" opacity=".32" filter="url(#mglow)"/>
+            <path d="M0 160 C 72 96 140 100 204 146 S 328 212 404 152 S 520 78 580 112 L580 326 L0 326 Z" fill="url(#mh3)" opacity=".9"/>
+            <path d="M0 200 C 68 150 134 144 206 176 S 326 242 410 186 S 528 130 580 164 L580 326 L0 326 Z" fill="url(#mh2)" opacity=".95"/>
+            <path d="M0 240 C 58 192 126 174 190 188 C 242 200 268 262 318 262 C 372 262 414 206 472 192 C 520 180 552 196 580 214 L580 326 L0 326 Z" fill="url(#mh1)"/>
+            <path d="M48 252 C 106 232 140 204 194 208 C 234 212 262 256 302 264" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="1.5 7.5" stroke-linecap="round" opacity=".9"/>
+            <circle cx="320" cy="250" r="26" fill="url(#mball)" filter="url(#mglow)" opacity=".55"/>
+            <circle cx="320" cy="250" r="17" fill="url(#mball)"/>
+            <ellipse cx="314" cy="244" rx="5" ry="3.4" fill="#fff" opacity=".7" transform="rotate(-25 314 244)"/>
+            <rect x="376" y="76" width="98" height="28" rx="10" fill="#1C1728" opacity=".5"/>
+            <text x="388" y="95" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#FFE3B0">loss ↓ 0.19</text>
+          </svg>
+          <div class="top-tag">⏸ Paused at 12:34</div>
+          <div class="controls">
+            <div class="pbar">
+              <div class="buf" style="width:8%"></div>
+              <div class="fill" style="width:40.2%"></div>
+              <span class="pin clip" style="left:10%;width:9px;height:9px"></span>
+              <span class="pin con" style="left:24%;width:9px;height:9px"></span>
+              <span class="pin imp hover" style="left:40.2%;width:13px;height:13px"></span>
+              <span class="pin con" style="left:57.9%;width:9px;height:9px"></span>
+              <span class="pin clip" style="left:77.9%;width:9px;height:9px"></span>
+            </div>
+            <div class="pctrl">
+              <span class="playic" style="border-left-width:7px;border-top-width:4.5px;border-bottom-width:4.5px"></span>
+              <span class="time">12:34 / 31:08</span>
+              <span class="sp"></span>
+              <span class="ic" style="font-size:10px;font-weight:700">CC</span><span class="ic" style="font-size:10px">⚙</span><span class="ic" style="font-size:10px">⛶</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- floating hover preview -->
+      <div class="tipcard">
+        <svg class="peek" viewBox="0 0 64 64"><path d="M32 9c13.5 0 22 9.5 22 23 0 14.5-8.5 25-22 25S10 46.5 10 32C10 18.5 18.5 9 32 9z" fill="#FF8A65"/><path d="M32 9c1-5 5-7 8-5-2 2-2.5 5-2.5 7" fill="#3F8668"/><ellipse cx="24" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><ellipse cx="40" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><circle cx="25.2" cy="29.4" r="1.1" fill="#fff"/><circle cx="41.2" cy="29.4" r="1.1" fill="#fff"/><path d="M26.5 40.5c3.2 3.4 8.2 3.4 11.4 0" stroke="#2E2A27" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+        <div class="tip-top"><span class="tip-time">⏱ 12:34</span><span class="chip imp">🔥 important</span></div>
+        <div class="tip-note">gradient descent = walking downhill 🏔️</div>
+        <div class="tip-foot"><span class="h">hover a pin to peek</span><span class="jb">Jump Back →</span></div>
+      </div>
+
+      <!-- toast -->
+      <div class="toast"><span class="tick">✓</span> Moment saved ✨</div>
+
+      <!-- shortcut hint -->
+      <div class="keyhint"><span class="kbd">Alt</span><span class="kbd">Shift</span><span class="kbd">M</span><span class="sp"></span> capture a moment</div>
+
+      <div class="caption">✨ Your notes, right on the timeline.</div>
+    </div>
+  </div>
+
+  <!-- STEPS -->
+  <div class="steps">
+    <div class="step">
+      <div class="sicon c1">⌨️</div>
+      <div>
+        <div class="snum">Step 01 · Capture</div>
+        <div class="stitle">One shortcut, zero flow-break</div>
+        <div class="sdesc">Press <b>Alt + Shift + M</b> on any YouTube video. It pauses, timestamps, and waits for a quick note — or hit <b>Quick Mark</b> with no typing.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="sicon c2">📍</div>
+      <div>
+        <div class="snum">Step 02 · Peek &amp; jump</div>
+        <div class="stitle">The video becomes your map</div>
+        <div class="sdesc">Moments land as pins on the real progress bar. <b>Hover</b> a pin to preview your note, <b>click</b> to jump back to the exact second.</div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="sicon c3">📝</div>
+      <div>
+        <div class="snum">Step 03 · Review &amp; export</div>
+        <div class="stitle">A gallery that’s study-ready</div>
+        <div class="sdesc">Every moment appears in your website gallery. Search, filter by tag, and <b>copy a study guide or evidence list</b> in one tap.</div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

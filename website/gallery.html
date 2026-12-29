@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>moments — Your Moments</title>
+<link rel="stylesheet" href="css/moments.css">
+</head>
+<body>
+<div class="shell">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="side">
+    <a class="logo" href="index.html">
+      <svg class="mascot" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 9c13.5 0 22 9.5 22 23 0 14.5-8.5 25-22 25S10 46.5 10 32C10 18.5 18.5 9 32 9z" fill="#FF8A65"/>
+        <path d="M32 9c1-5 5-7 8-5-2 2-2.5 5-2.5 7" fill="#3F8668"/>
+        <ellipse cx="24" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><ellipse cx="40" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/>
+        <circle cx="25.2" cy="29.4" r="1.1" fill="#fff"/><circle cx="41.2" cy="29.4" r="1.1" fill="#fff"/>
+        <path d="M26.5 40.5c3.2 3.4 8.2 3.4 11.4 0" stroke="#2E2A27" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <circle cx="17.5" cy="38" r="3.6" fill="#E9633F" opacity=".5"/><circle cx="46.5" cy="38" r="3.6" fill="#E9633F" opacity=".5"/>
+      </svg>
+      <div>
+        <div class="word">moments</div>
+        <div class="for">for YouTube</div>
+      </div>
+    </a>
+
+    <div class="nlabel">Workspace</div>
+    <a class="ni active" href="gallery.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg>
+      Gallery <span class="n" id="nav-videos">0</span>
+    </a>
+    <a class="ni" href="gallery.html#all">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      All notes <span class="n" id="nav-notes">0</span>
+    </a>
+    <a class="ni" href="gallery.html#tags">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 11 3.8H4v7l9.6 9.6a2 2 0 0 0 2.8 0l4.2-4.2a2 2 0 0 0 0-2.8z"/><circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none"/></svg>
+      Tags
+    </a>
+    <button class="ni" id="nav-export" style="width:100%;border:none;background:none;text-align:left">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14"/></svg>
+      Export all
+    </button>
+
+    <div style="height:14px"></div>
+    <div class="nlabel">Tags</div>
+    <div class="ni" id="tag-important" style="cursor:pointer;height:34px">
+      <span class="mdot" style="width:9px;height:9px;border-radius:50%;background:#FF8A65"></span>
+      🔥 important <span class="n" id="cnt-important">0</span>
+    </div>
+    <div class="ni" id="tag-confusing" style="cursor:pointer;height:34px">
+      <span class="mdot" style="width:9px;height:9px;border-radius:50%;background:#FFD166"></span>
+      ❓ confusing <span class="n" id="cnt-confusing">0</span>
+    </div>
+    <div class="ni" id="tag-clip" style="cursor:pointer;height:34px">
+      <span class="mdot" style="width:9px;height:9px;border-radius:50%;background:#7FB69E"></span>
+      📌 clip <span class="n" id="cnt-clip">0</span>
+    </div>
+
+    <div class="sp"></div>
+
+    <div class="capcard">
+      <div class="ct">
+        <svg class="mascot" style="width:24px;height:24px" viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 9c13.5 0 22 9.5 22 23 0 14.5-8.5 25-22 25S10 46.5 10 32C10 18.5 18.5 9 32 9z" fill="#FF8A65"/>
+          <path d="M32 9c1-5 5-7 8-5-2 2-2.5 5-2.5 7" fill="#3F8668"/>
+          <ellipse cx="24" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><ellipse cx="40" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/>
+          <path d="M26.5 40.5c3.2 3.4 8.2 3.4 11.4 0" stroke="#2E2A27" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        </svg>
+        Capture on YouTube
+      </div>
+      <p>Press this shortcut on any video to save a moment — it lands here instantly.</p>
+      <div class="keys">
+        <span class="krow"><span class="kbd">Alt</span><span class="kbd">Shift</span><span class="kbd">M</span> capture</span>
+        <span class="krow"><span class="kbd">Alt</span><span class="kbd">Shift</span><span class="kbd">L</span> open library</span>
+      </div>
+    </div>
+
+    <div class="datacard">
+      <div class="dt">📦 Your data</div>
+      <div class="row">
+        <button class="mini" id="btn-export">⬇ Export JSON</button>
+        <button class="mini" id="btn-import">⬆ Import JSON</button>
+        <button class="mini" id="btn-paste">📋 Paste JSON</button>
+        <button class="mini solid" id="btn-seed">✨ Demo data</button>
+      </div>
+      <input type="file" id="file-import" accept="application/json,.json" hidden>
+    </div>
+
+    <div class="status"><span class="g"></span> Local-first · nothing leaves this browser</div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <div class="head">
+      <div>
+        <div class="h1">Your Moments
+          <svg class="mascot" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M32 9c13.5 0 22 9.5 22 23 0 14.5-8.5 25-22 25S10 46.5 10 32C10 18.5 18.5 9 32 9z" fill="#FF8A65"/>
+            <path d="M32 9c1-5 5-7 8-5-2 2-2.5 5-2.5 7" fill="#3F8668"/>
+            <ellipse cx="24" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><ellipse cx="40" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/>
+            <circle cx="25.2" cy="29.4" r="1.1" fill="#fff"/><circle cx="41.2" cy="29.4" r="1.1" fill="#fff"/>
+            <path d="M26.5 40.5c3.2 3.4 8.2 3.4 11.4 0" stroke="#2E2A27" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+            <circle cx="17.5" cy="38" r="3.6" fill="#E9633F" opacity=".5"/><circle cx="46.5" cy="38" r="3.6" fill="#E9633F" opacity=".5"/>
+          </svg>
+        </div>
+        <div class="sub" id="subtitle">Loading your moments…</div>
+      </div>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
+        <input id="q" type="search" placeholder="Search notes, videos, tags…" autocomplete="off">
+        <span class="kbd">/</span>
+      </div>
+    </div>
+
+    <div class="filters" id="filters">
+      <button class="chip dark" data-tag="">All <span id="f-all">0</span></button>
+      <button class="chip imp" data-tag="important">🔥 important <span id="f-important">0</span></button>
+      <button class="chip con" data-tag="confusing">❓ confusing <span id="f-confusing">0</span></button>
+      <button class="chip clip" data-tag="clip">📌 clip <span id="f-clip">0</span></button>
+      <span class="sort">Sort: by video &amp; time</span>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="banner">
+      <svg class="mascot" viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M32 9c13.5 0 22 9.5 22 23 0 14.5-8.5 25-22 25S10 46.5 10 32C10 18.5 18.5 9 32 9z" fill="#FF8A65"/>
+        <path d="M32 9c1-5 5-7 8-5-2 2-2.5 5-2.5 7" fill="#3F8668"/>
+        <ellipse cx="24" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><ellipse cx="40" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/>
+        <path d="M26.5 40.5c3.2 3.4 8.2 3.4 11.4 0" stroke="#2E2A27" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      </svg>
+      <span class="t"><b>Psst —</b> every card here is live from your timeline. Hover a pin on YouTube to peek at its note, click it to jump straight back.</span>
+      <a class="btn" href="index.html">How it works</a>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/model.js"></script>
+<script src="js/exporters.js"></script>
+<script src="js/store.js"></script>
+<script src="js/seed.js"></script>
+<script src="js/gallery.js"></script>
+</body>
+</html>

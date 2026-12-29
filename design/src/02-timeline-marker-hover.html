@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>moments — timeline marker hover</title>
+<link rel="stylesheet" href="mock.css">
+<style>
+  .tip{position:absolute;left:40.2%;bottom:24px;transform:translateX(-75%);width:376px;background:#FFFBF5;color:var(--ink);border-radius:18px;
+    padding:13px 16px 12px;box-shadow:0 24px 48px rgba(10,8,20,.55),inset 0 0 0 1px rgba(255,255,255,.6);z-index:7;text-align:left}
+  .tip:after{content:"";position:absolute;left:75%;bottom:-6px;width:14px;height:14px;background:#FFFBF5;transform:translateX(-50%) rotate(45deg);border-radius:3px}
+  .tip .peek{position:absolute;right:-12px;top:-26px;width:48px;height:48px;transform:rotate(9deg);filter:drop-shadow(0 6px 8px rgba(30,15,5,.35))}
+  .tip-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .t-time{font-weight:800;font-size:14.5px;letter-spacing:-.1px;font-variant-numeric:tabular-nums}
+  .tip-top .chip{height:24px;padding:0 9px;font-size:11.5px}
+  .of{margin-left:auto;font-size:10.5px;color:var(--ink-3);font-weight:700;padding-right:26px}
+  .tip-note{font-size:16.5px;font-weight:650;line-height:1.35;letter-spacing:-.1px;white-space:nowrap}
+  .tip-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:9px;border-top:1.5px dashed var(--line-2)}
+  .tip-foot .h{font-size:10.5px;color:var(--ink-3);font-weight:600}
+  .jb{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 13px;border-radius:999px;background:linear-gradient(180deg,#FF9E7E,#F5744C);color:#fff;font-size:12px;font-weight:750;box-shadow:0 6px 14px rgba(233,99,63,.35),inset 0 1px 0 rgba(255,255,255,.4)}
+  .cursor{position:absolute;top:5px;width:24px;height:24px;z-index:9;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+  .pbar .pin.hover{animation:none}
+  .vchip.mom.on{background:var(--coral-soft);color:#B8441F}
+  .up .thumb.t1{background:linear-gradient(135deg,#6E5BE0,#3FB7A0)} .up .thumb.t2{background:linear-gradient(135deg,#FFD166,#FF8A65)}
+  .up .thumb.t3{background:linear-gradient(135deg,#7FB69E,#B9A7F5)} .up .thumb.t4{background:linear-gradient(135deg,#3A2E63,#FF8A65)}
+  .up .thumb .emo{position:absolute;inset:0;display:grid;place-items:center;font-size:34px;color:#fff;font-weight:800}
+  .legend{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--shadow-sm)}
+  .legend .lt{font-weight:750;font-size:12.5px;margin-bottom:9px;color:var(--ink)}
+  .legend .lrow{display:flex;gap:13px;font-size:11.5px;font-weight:650;color:var(--ink-2);align-items:center}
+  .legend .li{display:inline-flex;align-items:center;gap:5px}
+  .ldot{width:11px;height:11px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line-2),0 1px 2px rgba(0,0,0,.15)}
+  .ldot.imp{background:var(--coral)} .ldot.con{background:var(--butter)} .ldot.clip{background:var(--sage)}
+</style>
+</head>
+<body>
+<div class="browser">
+  <div class="tabs">
+    <div class="tab active"><span class="fav"><i></i></span> Gradient Descent, Visually Explained - YouTube <span class="x">×</span></div>
+    <div class="tab">New Tab <span class="x">×</span></div>
+    <div class="tabplus">+</div>
+    <div class="winctl"><span class="winci min"></span><span class="winci max"></span><span class="winci close">✕</span></div>
+  </div>
+  <div class="toolbar">
+    <div class="navbtn">‹</div><div class="navbtn">›</div><div class="navbtn">⟳</div>
+    <div class="omnibox"><span class="lock"></span><span class="url">youtube.com</span><span class="path">/watch?v=gradient-descent</span></div>
+    <div class="extbtn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8C7E70" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6a2 2 0 0 1 2 2v2a2 2 0 1 0 4 0v6a2 2 0 0 1-2 2h-2a2 2 0 1 0 0 4H9a2 2 0 0 1-2-2v-2a2 2 0 1 0-4 0V9a2 2 0 0 1 2-2h2a2 2 0 1 0 0-4z"/></svg>
+    </div>
+    <div class="extbtn lit">
+      <svg width="22" height="22" viewBox="0 0 64 64"><path d="M32 9c13.5 0 22 9.5 22 23 0 14.5-8.5 25-22 25S10 46.5 10 32C10 18.5 18.5 9 32 9z" fill="#FF8A65"/><path d="M32 9c1-5 5-7 8-5-2 2-2.5 5-2.5 7" fill="#3F8668"/><ellipse cx="24" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><ellipse cx="40" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><path d="M26.5 40.5c3.2 3.4 8.2 3.4 11.4 0" stroke="#2E2A27" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+      <span class="badge">5</span>
+    </div>
+    <div class="navbtn">⋮</div>
+  </div>
+
+  <div class="yt">
+    <div class="yt-head">
+      <div class="yt-left">
+        <div class="burger"><i></i><i></i><i></i></div>
+        <div class="yt-logo"><span class="play"><i></i></span> YouTube</div>
+      </div>
+      <div class="yt-search">Search <span class="go">⌕</span></div>
+      <div class="yt-right">
+        <div class="yt-pill">＋ Create</div>
+        <div class="yt-pill">🔔</div>
+        <div class="avatar">A</div>
+      </div>
+    </div>
+
+    <div class="yt-body">
+      <div class="yt-main">
+        <div class="player">
+          <svg class="scene" viewBox="0 0 1116 628" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <radialGradient id="bg" cx="25%" cy="15%" r="95%"><stop offset="0" stop-color="#4C4074"/><stop offset=".55" stop-color="#2E2542"/><stop offset="1" stop-color="#1C1728"/></radialGradient>
+              <linearGradient id="h1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9381F5"/><stop offset=".55" stop-color="#FF8A65"/><stop offset="1" stop-color="#FFD166"/></linearGradient>
+              <linearGradient id="h2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6553C4"/><stop offset="1" stop-color="#3A2E63"/></linearGradient>
+              <linearGradient id="h3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4B3D86"/><stop offset="1" stop-color="#2A2147"/></linearGradient>
+              <radialGradient id="ball" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#FFF6DC"/><stop offset=".45" stop-color="#FFD166"/><stop offset="1" stop-color="#F5764C"/></radialGradient>
+              <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="20"/></filter>
+            </defs>
+            <rect width="1116" height="628" fill="url(#bg)"/>
+            <circle cx="190" cy="90" r="130" fill="#7B63E8" opacity=".38" filter="url(#glow)"/>
+            <circle cx="930" cy="100" r="120" fill="#FF8A65" opacity=".3" filter="url(#glow)"/>
+            <g fill="none" stroke="#fff" stroke-opacity=".07" stroke-width="1.5">
+              <ellipse cx="590" cy="470" rx="420" ry="120"/><ellipse cx="590" cy="470" rx="320" ry="86"/><ellipse cx="590" cy="470" rx="220" ry="56"/><ellipse cx="590" cy="470" rx="120" ry="28"/>
+            </g>
+            <path d="M0 320 C 140 190 270 200 390 290 S 630 420 780 300 S 1010 150 1116 220 L1116 628 L0 628 Z" fill="url(#h3)" opacity=".9"/>
+            <path d="M0 392 C 130 290 260 284 400 364 S 620 470 780 356 S 990 250 1116 318 L1116 628 L0 628 Z" fill="url(#h2)" opacity=".95"/>
+            <path d="M0 470 C 110 372 236 336 352 364 C 452 388 500 512 592 512 C 692 512 772 396 892 372 C 992 352 1052 384 1116 414 L1116 628 L0 628 Z" fill="url(#h1)"/>
+            <path d="M34 548 C 140 462 250 424 356 446 C 452 466 508 580 600 580 C 700 580 790 472 900 450 C 992 432 1052 456 1100 486" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="2.5"/>
+            <path d="M96 474 C 208 448 268 392 370 408 C 452 422 506 504 570 512" fill="none" stroke="#fff" stroke-width="4.5" stroke-dasharray="2 13" stroke-linecap="round" opacity=".9"/>
+            <circle cx="592" cy="492" r="46" fill="url(#ball)" filter="url(#glow)" opacity=".6"/>
+            <circle cx="592" cy="492" r="31" fill="url(#ball)"/>
+            <ellipse cx="582" cy="480" rx="9" ry="6" fill="#fff" opacity=".7" transform="rotate(-25 582 480)"/>
+            <g>
+              <rect x="34" y="486" width="112" height="34" rx="12" fill="#1C1728" opacity=".55"/>
+              <circle cx="52" cy="503" r="5" fill="#FFD166"/>
+              <text x="64" y="508" font-family="Segoe UI, sans-serif" font-size="15" font-weight="700" fill="#fff">step 128</text>
+            </g>
+            <g>
+              <rect x="730" y="150" width="126" height="36" rx="12" fill="#1C1728" opacity=".5"/>
+              <text x="748" y="174" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#FFE3B0">loss 0.19 ↓</text>
+            </g>
+          </svg>
+
+          <div class="top-tag">▶ 12:34 / 31:08 · hovering a moment</div>
+
+          <div class="controls">
+            <div class="pbar">
+              <div class="buf"></div>
+              <div class="fill" style="width:40.2%"></div>
+              <span class="pin clip" style="left:10%"></span>
+              <span class="pin con" style="left:24%"></span>
+              <span class="pin imp hover" style="left:40.2%"></span>
+              <span class="pin con" style="left:57.9%"></span>
+              <span class="pin clip" style="left:77.9%"></span>
+
+              <!-- hover preview card -->
+              <div class="tip">
+                <svg class="peek" viewBox="0 0 64 64"><path d="M32 9c13.5 0 22 9.5 22 23 0 14.5-8.5 25-22 25S10 46.5 10 32C10 18.5 18.5 9 32 9z" fill="#FF8A65"/><path d="M32 9c1-5 5-7 8-5-2 2-2.5 5-2.5 7" fill="#3F8668"/><ellipse cx="24" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><ellipse cx="40" cy="31" rx="3.2" ry="4.4" fill="#2E2A27"/><circle cx="25.2" cy="29.4" r="1.1" fill="#fff"/><circle cx="41.2" cy="29.4" r="1.1" fill="#fff"/><path d="M26.5 40.5c3.2 3.4 8.2 3.4 11.4 0" stroke="#2E2A27" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="17.5" cy="38" r="3.6" fill="#E9633F" opacity=".5"/><circle cx="46.5" cy="38" r="3.6" fill="#E9633F" opacity=".5"/></svg>
+                <div class="tip-top">
+                  <span class="t-time">⏱ 12:34</span>
+                  <span class="chip imp">🔥 important</span>
+                  <span class="of">Moment 3 of 5</span>
+                </div>
+                <div class="tip-note">gradient descent = walking downhill 🏔️</div>
+                <div class="tip-foot">
+                  <span class="h">Hover to peek · click to jump</span>
+                  <span class="jb">Jump Back →</span>
+                </div>
+              </div>
+
+              <svg class="cursor" viewBox="0 0 24 24" style="left:calc(40.2% + 7px)"><path d="M4 2l14 8.2-6.2 1.4 3.3 7.2-3 1.4-3.3-7.3L4 17z" fill="#1E1B22" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="pctrl">
+              <span class="playic"></span><span class="ic">🔊</span>
+              <span class="time">12:34 / 31:08</span>
+              <span class="sp"></span>
+              <span class="ic" style="font-size:11px;font-weight:700">CC</span><span class="ic">⚙</span><span class="ic">⛶</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="vtitle">
+          <h1>Gradient Descent, Visually Explained</h1>
+          <div class="acts">
+            <span class="vchip">👍 2.4K</span>
+            <span class="vchip">↗ Share</span>
+            <span class="vchip mom on">🐾 Moments · 5</span>
+          </div>
+        </div>
+        <div class="vrow">
+          <div class="chav">M</div>
+          <div>
+            <div class="chname">ML Illustrated</div>
+            <div class="chsub">128K subscribers</div>
+          </div>
+          <span class="sub">Subscribe</span>
+          <span class="sp"></span>
+          <span class="chip gray">31:08</span>
+          <span class="chip gray">Chapter 4 · Optimization</span>
+        </div>
+      </div>
+
+      <div class="yt-side">
+        <div class="upnext-t">Up next <span class="autoplay">Autoplay <span class="switch"></span></span></div>
+        <div class="up">
+          <div class="thumb t1"><span class="emo">🎢</span><span class="dur">24:10</span></div>
+          <div class="meta"><div class="t">Momentum &amp; Adam, Intuitively</div><div class="s">ML Illustrated · 86K views</div></div>
+        </div>
+        <div class="up">
+          <div class="thumb t2"><span class="emo">↩️</span><span class="dur">18:02</span></div>
+          <div class="meta"><div class="t">Backpropagation, Step by Step</div><div class="s">Deep Notes · 212K views</div></div>
+        </div>
+        <div class="up">
+          <div class="thumb t3"><span class="emo">📉</span><span class="dur">12:44</span></div>
+          <div class="meta"><div class="t">Learning Rate Schedules Explained</div><div class="s">Grad School · 41K views</div></div>
+        </div>
+        <div class="up">
+          <div class="thumb t4"><span class="emo">Σ</span><span class="dur">09:30</span></div>
+          <div class="meta"><div class="t">How to Read Math Notation (for ML)</div><div class="s">ML Illustrated · 154K views</div></div>
+        </div>
+        <div class="legend">
+          <div class="lt">Pin colors = your tags</div>
+          <div class="lrow">
+            <span class="li"><span class="ldot imp"></span> 🔥 important</span>
+            <span class="li"><span class="ldot con"></span> ❓ confusing</span>
+            <span class="li"><span class="ldot clip"></span> 📌 clip</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "moments — YouTube Timestamped Notes",
+  "version": "0.1.0",
+  "description": "Capture a YouTube moment (exact second + note) in one shortcut. Pins on the timeline, hover to preview, click to jump back.",
+  "icons": { "128": "assets/icon128.png" },
+  "action": {
+    "default_title": "moments — capture the moment",
+    "default_icon": { "128": "assets/icon128.png" }
+  },
+  "background": { "service_worker": "src/background.js" },
+  "permissions": ["storage", "sidePanel", "notifications", "clipboardWrite"],
+  "side_panel": { "default_path": "src/sidepanel/sidepanel.html" },
+  "commands": {
+    "capture-moment": {
+      "suggested_key": { "default": "Alt+Shift+M" },
+      "description": "Capture moment on the current YouTube video"
+    },
+    "open-library": {
+      "suggested_key": { "default": "Alt+Shift+L" },
+      "description": "Open the Notes Library side panel"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://www.youtube.com/*", "*://youtube.com/*"],
+      "js": [
+        "src/lib/model.js",
+        "src/lib/exporters.js",
+        "src/lib/store.js",
+        "src/content/youtube.js",
+        "src/content/overlay.js",
+        "src/content/markers.js",
+        "src/content/content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}
