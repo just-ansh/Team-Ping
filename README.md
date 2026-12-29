@@ -88,3 +88,7 @@ Approved 3200×1800 UI mockups live in `design/*.png` (sources in `design/src/`)
 ## Status
 
 Tracked in [MILESTONES.md](MILESTONES.md) — capture engine, markers, side panel, and gallery are built and smoke-tested end-to-end in a real browser.
+
+## Speed control (fast forward)
+
+A speed pill (top-right of the player) toggles fast-forward. Off by default; click to enable, then choose a rate from 1.5x/2x/3x/4x/5x. Ads have a separate speed (default 5x, toggleable). Turning the pill off restores the natural playback rate (1x default). Settings persist in extension storage (`settings.v1` -> `speed`).

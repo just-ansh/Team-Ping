@@ -46,6 +46,7 @@
       onSaved: function () { syncBadge(); if (G.Markers) G.Markers.refresh(); }
     });
     G.Markers.init(store);
+    if (G.SpeedPill) G.SpeedPill.init(store);
     syncBadge();
 
     // SPA navigation (YouTube is a SPA; yt-navigate-finish + href poll as belt & braces)
