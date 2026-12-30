@@ -91,7 +91,7 @@
         var info = G.tagInfo(m.tag);
         var tag = document.createElement('span');
         tag.className = 'tagmini ' + info.id;
-        tag.textContent = info.emoji + ' ' + info.label;
+        tag.textContent = info.label;
         l1.appendChild(tag);
       }
       var jump = document.createElement('button');
@@ -170,7 +170,7 @@
       var empty = document.createElement('div');
       empty.className = 'empty-state';
       empty.innerHTML =
-        '<div class="big">🌵</div><h2>No moments yet</h2>' +
+        '<div class="big">No moments yet</div><h2>No moments yet</h2>' +
         '<p>Load the Chrome extension, open a YouTube video, and press <span class="kbd">Alt</span> <span class="kbd">Shift</span> <span class="kbd">M</span>. ' +
         'Your moments will land here — or start with demo data to explore the gallery.</p>';
       var btn = document.createElement('button');
@@ -184,7 +184,7 @@
     if (!filtered.length) {
       var none = document.createElement('div');
       none.className = 'empty-state';
-      none.innerHTML = '<div class="big">🔍</div><h2>Nothing matches</h2><p>Try another word, or clear the tag filter.</p>';
+      none.innerHTML = '<div class="big">No results</div><h2>Nothing matches</h2><p>Try another word, or clear the tag filter.</p>';
       grid.appendChild(none);
       return;
     }
