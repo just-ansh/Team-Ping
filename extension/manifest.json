@@ -17,6 +17,10 @@
       "suggested_key": { "default": "Alt+Shift+M" },
       "description": "Capture moment on the current YouTube video"
     },
+    "quick-mark": {
+      "suggested_key": { "default": "Alt+Shift+Q" },
+      "description": "Quick Mark the current YouTube moment (no note)"
+    },
     "open-library": {
       "suggested_key": { "default": "Alt+Shift+L" },
       "description": "Open the Notes Library side panel"

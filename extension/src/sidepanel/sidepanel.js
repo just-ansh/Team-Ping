@@ -3,7 +3,7 @@
   'use strict';
   var G = window.Moments;
   var store = G.Store;
-  var state = { query: '', tag: '', moments: [], queueEnabled: false, chaptersEnabled: false };
+  var state = { query: '', tag: '', moments: [], queueEnabled: false, chaptersEnabled: false, editingId: null };
 
   var listEl = document.getElementById('list');
   var countEl = document.getElementById('count');
@@ -21,6 +21,18 @@
     toastEl.classList.add('on');
     clearTimeout(toastEl.__t);
     toastEl.__t = setTimeout(function () { toastEl.classList.remove('on'); }, 1800);
+  }
+
+  function saveSideEdit(id, note, tag) {
+    if (!store.update) { toast('Couldn’t save — try again'); return; }
+    state.editingId = null;
+    store.update(id, { note: note, tag: tag }).then(function (updated) {
+      if (!updated) { toast('Moment not found'); return; }
+      toast('Moment updated ✨');
+      refresh();
+    }).catch(function () {
+      toast('Couldn’t save — try again');
+    });
   }
 
   function render() {
@@ -78,6 +90,7 @@
         l1.className = 'pl1';
         var dot = document.createElement('span');
         dot.className = 'mdot ' + (m.tag || '');
+        if (tag) dot.textContent = tag.emoji;
         var ts = document.createElement('span');
         ts.className = 'ts';
         ts.textContent = '⏱ ' + G.formatTime(m.timestamp);
@@ -103,6 +116,16 @@
           });
         });
         l1.appendChild(jb);
+        var ed = document.createElement('button');
+        ed.className = 'jb';
+        ed.type = 'button';
+        ed.textContent = 'Edit';
+        ed.title = 'Edit note and tag';
+        ed.addEventListener('click', function () {
+          state.editingId = m.id;
+          render();
+        });
+        l1.appendChild(ed);
         var cb = document.createElement('button');
         cb.className = 'jb';
         cb.textContent = 'Copy link';
@@ -129,10 +152,92 @@
         });
         l1.appendChild(rm);
         row.appendChild(l1);
-        var txt = document.createElement('div');
-        txt.className = 'ptxt' + (m.note ? '' : ' empty');
-        txt.textContent = m.note || 'Quick mark — annotate later';
-        row.appendChild(txt);
+        if (state.editingId === m.id) {
+          var edit = document.createElement('div');
+          edit.className = 'pedit';
+          var ta = document.createElement('textarea');
+          ta.className = 'pedit-note';
+          ta.placeholder = 'Write a note…';
+          ta.value = m.note || '';
+          edit.appendChild(ta);
+
+          var draftTag = m.tag || null;
+          var tagsEl = document.createElement('div');
+          tagsEl.className = 'pedit-tags';
+          var tagOpts = [{ id: null, text: 'none' }];
+          if (G.TAGS && G.TAGS.length) {
+            G.TAGS.forEach(function (tg) { tagOpts.push({ id: tg.id, text: tg.emoji + ' ' + tg.label }); });
+          } else {
+            tagOpts.push({ id: 'important', text: '🔥 important' }, { id: 'confusing', text: '❓ confusing' }, { id: 'clip', text: '📌 clip' });
+          }
+          var tbtns = [];
+          tagOpts.forEach(function (o) {
+            var b = document.createElement('button');
+            b.className = 'pedit-tag';
+            b.type = 'button';
+            b.textContent = o.text;
+            b.setAttribute('data-tag', o.id || '');
+            b.addEventListener('click', function () {
+              draftTag = o.id;
+              tbtns.forEach(function (x) {
+                x.setAttribute('data-on', (x.getAttribute('data-tag') || '') === (draftTag || '') ? '1' : '0');
+              });
+            });
+            tbtns.push(b);
+            tagsEl.appendChild(b);
+          });
+          tbtns.forEach(function (x) {
+            x.setAttribute('data-on', (x.getAttribute('data-tag') || '') === (draftTag || '') ? '1' : '0');
+          });
+          edit.appendChild(tagsEl);
+
+          var acts = document.createElement('div');
+          acts.className = 'pedit-actions';
+          var saveBtn = document.createElement('button');
+          saveBtn.className = 'btn coral';
+          saveBtn.type = 'button';
+          saveBtn.textContent = 'Save';
+          saveBtn.addEventListener('click', function () { saveSideEdit(m.id, ta.value, draftTag); });
+          var cancelBtn = document.createElement('button');
+          cancelBtn.className = 'btn ghost';
+          cancelBtn.type = 'button';
+          cancelBtn.textContent = 'Cancel';
+          cancelBtn.addEventListener('click', function () { state.editingId = null; render(); });
+          acts.appendChild(saveBtn);
+          acts.appendChild(cancelBtn);
+          edit.appendChild(acts);
+
+          ta.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape') {
+              ev.preventDefault();
+              ev.stopPropagation();
+              state.editingId = null;
+              render();
+              return;
+            }
+            if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) {
+              ev.preventDefault();
+              ev.stopPropagation();
+              saveSideEdit(m.id, ta.value, draftTag);
+              return;
+            }
+            ev.stopPropagation();
+          });
+          row.appendChild(edit);
+          setTimeout(function () {
+            if (state.editingId === m.id) { try { ta.focus(); } catch (e) {} }
+          }, 0);
+        } else {
+          var txt = document.createElement('div');
+          txt.className = 'ptxt' + (m.note ? '' : ' empty');
+          txt.textContent = m.note || 'Quick mark — annotate later';
+          txt.title = 'Click to edit';
+          txt.addEventListener('click', function () {
+            state.editingId = m.id;
+            render();
+          });
+          row.appendChild(txt);
+        }
         listEl.appendChild(row);
       });
     });

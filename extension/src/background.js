@@ -20,17 +20,20 @@ function isYoutubeUrl(url) {
   return /^https?:\/\/(www\.)?youtube\.com\//.test(url || '');
 }
 
-function notifyOffYouTube(tab) {
+function notifyOffYouTube(tab, action) {
   var url = '';
   try { url = (tab && tab.url) || ''; } catch (e) { /* ignore */ }
   var onYoutube = isYoutubeUrl(url);
+  var quick = action === 'quick';
+  var key = quick ? 'Alt+Shift+Q' : 'Alt+Shift+M';
+  var verb = quick ? 'quick mark the moment' : 'capture a moment';
   chrome.notifications.create({
     type: 'basic',
     iconUrl: chrome.runtime.getURL('assets/icon128.png'),
     title: onYoutube ? 'moments — refresh this YouTube tab' : 'moments — open a YouTube video',
     message: onYoutube
-      ? 'This tab was opened before moments was loaded. Refresh it (F5), then press Alt+Shift+M to capture a moment.'
-      : 'Open a YouTube video, then press Alt+Shift+M to capture a moment. Your Notes Library still opens anywhere with Alt+Shift+L.'
+      ? 'This tab was opened before moments was loaded. Refresh it (F5), then press ' + key + ' to ' + verb + '.'
+      : 'Open a YouTube video, then press ' + key + ' to ' + verb + '. Your Notes Library still opens anywhere with Alt+Shift+L.'
   }).catch(function () { /* notifications unavailable */ });
 }
 
@@ -64,6 +67,18 @@ chrome.commands.onCommand.addListener(async function (command, tab) {
       if (!resp || !resp.ok) notifyOffYouTube(target);
     } catch (e) {
       notifyOffYouTube(target);
+    }
+  } else if (command === 'quick-mark') {
+    var quickTarget = await resolveCaptureTab(tab);
+    var quickTabId = quickTarget && quickTarget.id != null ? quickTarget.id : null;
+    if (quickTabId == null) return notifyOffYouTube(quickTarget, 'quick');
+    try {
+      var quickResp = await chrome.tabs.sendMessage(quickTabId, { type: 'quickMark' });
+      // Missing/false boolean response means a stale tab without our handler;
+      // ad/loading guards still respond with { ok: false, reason: '...' }.
+      if (!quickResp || typeof quickResp.ok !== 'boolean') notifyOffYouTube(quickTarget, 'quick');
+    } catch (e) {
+      notifyOffYouTube(quickTarget, 'quick');
     }
   } else if (command === 'open-library') {
     try {

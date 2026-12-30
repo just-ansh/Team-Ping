@@ -110,8 +110,8 @@ img{display:block;max-width:100%}
 .cmeta{font-size:11.5px;color:var(--ink-3);margin:0 2px 10px;font-weight:600}
 .mrow{padding:9px 11px 10px;border-radius:13px;background:#FFFBF5;border:1.5px solid #F7ECDF;margin-bottom:7px}
 .mrow .l1{display:flex;align-items:center;gap:7px;margin-bottom:3px}
-.mrow .mdot{width:8px;height:8px;border-radius:50%;flex:none}
-.mrow .mdot.important{background:var(--coral)} .mrow .mdot.confusing{background:var(--butter)} .mrow .mdot.clip{background:var(--sage)}
+.mrow .mdot{display:inline-flex;align-items:center;justify-content:center;width:8px;height:8px;font-size:12px;line-height:1;flex:none}
+.mrow .mdot.important,.mrow .mdot.confusing,.mrow .mdot.clip{width:14px;height:14px;background:transparent}
 .mrow .ts{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
 .tagmini{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:10.5px;font-weight:750}
 .tagmini.important{background:var(--coral-soft);color:#B8441F}
@@ -186,9 +186,8 @@ img{display:block;max-width:100%}
   background:linear-gradient(180deg,transparent,rgba(15,12,22,.72))}
 .pbar{position:relative;height:4px;border-radius:3px;background:rgba(255,255,255,.28);margin-bottom:8px}
 .pbar .fill{position:absolute;left:0;top:0;bottom:0;width:40%;border-radius:3px;background:#FF4D4D}
-.pbar .pin{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);
-  border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.45)}
-.pbar .pin.imp{background:var(--coral)} .pbar .pin.con{background:var(--butter)} .pbar .pin.clip{background:var(--sage)}
+.pbar .pin{position:absolute;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);display:grid;place-items:center;
+  font-size:15px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55));font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
 .pctrl{display:flex;align-items:center;gap:12px;font-size:10.5px;font-weight:600;height:18px}
 .pctrl .playic{width:0;height:0;border-left:8px solid #fff;border-top:5px solid transparent;border-bottom:5px solid transparent}
 .pctrl .sp{flex:1}

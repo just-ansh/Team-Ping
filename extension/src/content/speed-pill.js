@@ -108,12 +108,12 @@
     if (state.host) { state.host.remove(); }
     var host = el('div', 'moments-speed-pill');
     host.id = 'moments-speed-pill';
-    host.style.cssText = 'position:absolute;top:10px;right:12px;display:flex;align-items:center;gap:4px;';
+    host.style.cssText = 'position:absolute;top:10px;right:12px;display:flex;align-items:center;gap:4px;z-index:65;';
     host.__root = root;
 
     var style = el('style');
     style.textContent = [
-      '.moments-speed-pill{position:absolute;top:10px;right:12px;display:flex;align-items:center;gap:4px;z-index:55;}',
+      '.moments-speed-pill{position:absolute;top:10px;right:12px;display:flex;align-items:center;gap:4px;z-index:65;}',
       '.moments-speed-toggle{border:none;cursor:pointer;font-family:inherit;font-size:12px;font-weight:750;',
       'background:rgba(46,42,39,.85);color:#FFF6EC;padding:6px 12px;border-radius:999px;',
       'box-shadow:0 2px 8px rgba(0,0,0,.25);}',

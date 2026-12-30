@@ -82,6 +82,7 @@
       l1.className = 'l1';
       var dot = document.createElement('span');
       dot.className = 'mdot ' + (m.tag || '');
+      if (m.tag && G.tagInfo && G.tagInfo(m.tag)) dot.textContent = G.tagInfo(m.tag).emoji;
       var ts = document.createElement('span');
       ts.className = 'ts';
       ts.textContent = G.formatTime(m.timestamp);

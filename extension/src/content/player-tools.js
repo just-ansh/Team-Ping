@@ -157,12 +157,12 @@
     if (state.host) { state.host.remove(); }
     var host = el('div', 'moments-player-tools');
     host.id = 'moments-player-tools';
-    host.style.cssText = 'position:absolute;top:10px;left:12px;display:flex;align-items:center;gap:4px;z-index:55;';
+    host.style.cssText = 'position:absolute;top:10px;left:12px;display:flex;align-items:center;gap:4px;z-index:65;';
     host.__root = root;
 
     var style = el('style');
     style.textContent = [
-      '.moments-player-tools{position:absolute;top:10px;left:12px;display:flex;align-items:center;gap:4px;z-index:55;}',
+      '.moments-player-tools{position:absolute;top:10px;left:12px;display:flex;align-items:center;gap:4px;z-index:65;}',
       '.moments-pt-btn{border:none;cursor:pointer;font-family:inherit;font-size:12px;font-weight:750;',
       'background:rgba(46,42,39,.85);color:#FFF6EC;padding:6px 10px;border-radius:999px;',
       'box-shadow:0 2px 8px rgba(0,0,0,.25);}',

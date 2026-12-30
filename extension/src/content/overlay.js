@@ -231,6 +231,44 @@
       Overlay.commit('', state.tag);
     },
 
+    /* Save a no-note moment at the current timestamp without opening the card
+       (used by the Alt+Shift+Q command). Same ad/readiness guards as open(). */
+    quickMarkNow: function () {
+      if (!G.Youtube.isWatchPage()) return { ok: false, reason: 'not-watch' };
+      if (G.Youtube.isAd && G.Youtube.isAd()) {
+        Overlay.toast('Ad is playing — capture once your video resumes');
+        return { ok: false, reason: 'ad' };
+      }
+      if (G.Youtube.isReady && !G.Youtube.isReady()) {
+        Overlay.toast('Video still loading — try again in a moment');
+        return { ok: false, reason: 'not-ready' };
+      }
+      var ctx = G.Youtube.context();
+      if (!ctx) return { ok: false, reason: 'no-context' };
+      var moment;
+      try {
+        moment = G.createMoment({
+          videoId: ctx.videoId,
+          videoTitle: ctx.videoTitle,
+          videoUrl: ctx.videoUrl,
+          thumbnail: ctx.thumbnail,
+          timestamp: ctx.timestamp,
+          note: '',
+          tag: null
+        });
+      } catch (e) {
+        Overlay.toast('Couldn’t save — try again');
+        return { ok: false, reason: 'create' };
+      }
+      state.store.add(moment).then(function () {
+        Overlay.toast('Quick mark saved ⚡');
+        if (state.onSaved) state.onSaved(moment);
+      }).catch(function () {
+        Overlay.toast('Storage error — try again');
+      });
+      return { ok: true, id: moment.id };
+    },
+
     commit: function (note, tag) {
       var ctx = state.ctx;
       var moment;

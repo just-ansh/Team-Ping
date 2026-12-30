@@ -92,6 +92,11 @@
         sendResponse({ ok: true, opened: Boolean(opened) });
         return false;
       }
+      if (msg.type === 'quickMark') {
+        var qm = G.Overlay && G.Overlay.quickMarkNow ? G.Overlay.quickMarkNow() : null;
+        sendResponse({ ok: !!(qm && qm.ok), reason: (qm && qm.reason) || null });
+        return false;
+      }
       if (msg.type === 'seek') {
         // Guard against an SPA navigation race between background check and seek
         if (msg.videoId && G.Youtube.videoId() !== msg.videoId) {

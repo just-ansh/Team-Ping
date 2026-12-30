@@ -108,6 +108,28 @@
       return moment;
     },
 
+    /* Edit a moment's note and/or tag in place. Video metadata + id stay put. */
+    update: async function (id, patch) {
+      patch = patch || {};
+      var list = await Store.list();
+      var idx = -1;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] && list[i].id === id) { idx = i; break; }
+      }
+      if (idx === -1) return null;
+      var cur = list[idx];
+      var next = Object.assign({}, cur);
+      if (Object.prototype.hasOwnProperty.call(patch, 'note')) {
+        next.note = String(patch.note || '').trim();
+      }
+      if (Object.prototype.hasOwnProperty.call(patch, 'tag')) {
+        next.tag = G.sanitizeTag ? G.sanitizeTag(patch.tag) : (patch.tag || null);
+      }
+      list[idx] = next;
+      await chrome.storage.local.set((function (o) { o[KEY] = list; return o; })({}));
+      return next;
+    },
+
     remove: async function (id) {
       var list = await Store.list();
       list = list.filter(function (m) { return m.id !== id; });

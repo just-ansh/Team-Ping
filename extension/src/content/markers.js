@@ -13,7 +13,10 @@
     timer: null,
     initialized: false,
     store: null,
-    chSig: ''
+    chSig: '',
+    editingId: null,
+    saveEdit: null,
+    cancelEdit: null
   };
 
   function chapterSignature() {
@@ -41,10 +44,15 @@
     var style = document.createElement('style');
     style.textContent = [
       '.mk-pin{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);',
-      'border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:auto;cursor:pointer;padding:0;}',
-      '.mk-pin.chapter{background:#9C9087 !important;border-color:#fff;}',
+      'border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:auto;cursor:pointer;padding:0;',
+      'display:flex;align-items:center;justify-content:center;line-height:1;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;}',
+      '.mk-pin.emoji{width:20px;height:20px;border:none;background:transparent !important;box-shadow:none;font-size:17px;',
+      'filter:drop-shadow(0 1px 2px rgba(0,0,0,.65));}',
+      '.mk-pin.chapter{background:#9C9087 !important;border:2.5px solid #fff;}',
       '.mk-pin:hover,.mk-pin:focus-visible{width:16px;height:16px;box-shadow:0 0 0 5px rgba(255,138,101,.35),0 3px 8px rgba(0,0,0,.5);outline:none;}',
-      '.mk-card{position:absolute;bottom:calc(100% + 10px);width:280px;background:#FFFBF5;color:#2E2A27;border-radius:16px;',
+      '.mk-pin.emoji:hover,.mk-pin.emoji:focus-visible{width:20px;height:20px;box-shadow:none;',
+      'filter:drop-shadow(0 0 4px rgba(255,138,101,.85)) drop-shadow(0 2px 3px rgba(0,0,0,.6));transform:translate(-50%,-50%) scale(1.18);}',
+      '.mk-card{position:absolute;bottom:calc(100% + 10px);width:306px;background:#FFFBF5;color:#2E2A27;border-radius:16px;',
       'padding:11px 13px 10px;box-shadow:0 18px 40px rgba(10,8,20,.5),inset 0 0 0 1px rgba(255,255,255,.6);',
       'pointer-events:auto;font-family:"Segoe UI",system-ui,sans-serif;text-align:left;z-index:5;}',
       '.mk-card .row{display:flex;align-items:center;gap:7px;margin-bottom:5px;}',
@@ -53,15 +61,28 @@
       '.mk-card .note{font-size:14.5px;font-weight:600;line-height:1.35;letter-spacing:-.1px;',
       'display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}',
       '.mk-card .note.empty{color:#9C9087;font-style:italic;font-weight:550;}',
-      '.mk-card .foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding-top:7px;border-top:1.5px dashed #E6D5C1;}',
+      '.mk-card .foot{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:6px;margin-top:8px;padding-top:7px;border-top:1.5px dashed #E6D5C1;}',
       '.mk-card .hint{font-size:10.5px;color:#9C9087;font-weight:600;}',
-      '.mk-card .jb{display:inline-flex;align-items:center;gap:4px;height:27px;padding:0 10px;border-radius:999px;',
+      '.mk-card .jb{display:inline-flex;align-items:center;gap:4px;height:27px;padding:0 9px;border-radius:999px;',
       'background:linear-gradient(180deg,#FF9E7E,#F5744C);color:#fff;font-size:11.5px;font-weight:750;border:none;cursor:pointer;',
       'box-shadow:0 5px 12px rgba(233,99,63,.35),inset 0 1px 0 rgba(255,255,255,.4);font-family:inherit;}',
       '.mk-card .jb:active{transform:translateY(1px);}',
-      '.mk-card .rm{display:inline-flex;align-items:center;gap:4px;height:27px;padding:0 10px;border-radius:999px;',
+      '.mk-card .ed{display:inline-flex;align-items:center;gap:4px;height:27px;padding:0 9px;border-radius:999px;',
+      'background:#fff;color:#2E2A27;font-size:11.5px;font-weight:750;border:1.5px solid #E6D5C1;cursor:pointer;font-family:inherit;}',
+      '.mk-card .ed:hover{background:#FFF6EC;}',
+      '.mk-card .rm{display:inline-flex;align-items:center;gap:4px;height:27px;padding:0 9px;border-radius:999px;',
       'background:#fff;color:#B8441F;font-size:11.5px;font-weight:750;border:1.5px solid #FFC9B3;cursor:pointer;font-family:inherit;}',
       '.mk-card .rm:hover{background:#B8441F;border-color:#B8441F;color:#fff;}',
+      '.mk-card .mk-edit-note{width:100%;min-height:66px;resize:vertical;border:2px solid #FFC9B3;border-radius:12px;background:#fff;',
+      'padding:8px 10px;font-size:13.5px;line-height:1.35;color:#2E2A27;outline:none;font-family:inherit;}',
+      '.mk-card .mk-edit-note:focus{border-color:#FF8A65;box-shadow:0 0 0 3px rgba(255,138,101,.22);}',
+      '.mk-card .mk-edit-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}',
+      '.mk-card .mk-tagbtn{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 8px;border-radius:999px;',
+      'border:1.5px solid #E6D5C1;background:#fff;color:#6B6058;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;}',
+      '.mk-card .mk-tagbtn[data-on="1"]{background:#2E2A27;border-color:#2E2A27;color:#FFF6EC;}',
+      '.mk-card .mk-edit-actions{display:flex;align-items:center;gap:6px;margin-top:8px;padding-top:7px;border-top:1.5px dashed #E6D5C1;}',
+      '.mk-card .mk-edit-actions .sp{flex:1;}',
+      '.mk-card .mk-edit-actions .hint{font-size:10px;}',
       '.mk-arrow{position:absolute;bottom:-5px;width:12px;height:12px;background:#FFFBF5;transform:rotate(45deg);border-radius:2px;}'
     ].join('');
     layer.appendChild(style);
@@ -111,14 +132,31 @@
 
   function hideCard() {
     if (state.card) { state.card.remove(); state.card = null; state.cardFor = null; }
+    state.editingId = null;
+    state.saveEdit = null;
+    state.cancelEdit = null;
   }
 
-  function showCard(pin, m, pct) {
-    if (state.cardFor === m.id && state.card) return;
-    hideCard();
+  function placeCard(card, pct) {
+    if (!state.layer) return;
+    // center the card above its pin, clamped so it never leaves the bar
+    var layerW = state.layer.offsetWidth || 1;
+    var cardW = card.offsetWidth || 306;
+    var half = cardW / 2;
+    var pinX = (pct / 100) * layerW;
+    var center = Math.min(Math.max(pinX, half), Math.max(half, layerW - half));
+    card.style.left = center + 'px';
+    card.style.transform = 'translateX(-50%)';
+    var arrow = card.querySelector('.mk-arrow');
+    if (arrow) {
+      arrow.style.left = (pinX - center + half) + 'px';
+      arrow.style.transform = 'translateX(-50%) rotate(45deg)';
+    }
+  }
+
+  function renderCardView(card, m, pct) {
+    card.innerHTML = '';
     var tag = m.tag && G.tagInfo ? G.tagInfo(m.tag) : null;
-    var card = document.createElement('div');
-    card.className = 'mk-card';
     var row = document.createElement('div');
     row.className = 'row';
     var time = document.createElement('span');
@@ -136,7 +174,7 @@
     card.appendChild(row);
     var note = document.createElement('div');
     note.className = 'note' + (m.note ? '' : ' empty');
-    note.textContent = m.note || 'Quick mark — no note yet';
+    note.textContent = m.note || 'Quick mark — annotate later';
     card.appendChild(note);
     var foot = document.createElement('div');
     foot.className = 'foot';
@@ -149,8 +187,18 @@
       jumpTo(m);
     });
     foot.appendChild(jb);
+    var editBtn = document.createElement('button');
+    editBtn.className = 'ed';
+    editBtn.type = 'button';
+    editBtn.textContent = '✏️ Edit';
+    editBtn.title = 'Edit note and tag';
+    editBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      openCardEdit(card, m, pct);
+    });
+    foot.appendChild(editBtn);
     var copyBtn = document.createElement('button');
-    copyBtn.className = 'jb';
+    copyBtn.className = 'ed';
     copyBtn.type = 'button';
     copyBtn.textContent = 'Copy link';
     copyBtn.addEventListener('click', function (ev) {
@@ -172,19 +220,140 @@
     var arrow = document.createElement('div');
     arrow.className = 'mk-arrow';
     card.appendChild(arrow);
+  }
 
+  function saveCardEdit(m, card, text, tag) {
+    if (!state.store || !state.store.update) {
+      if (G.Overlay && G.Overlay.toast) G.Overlay.toast('Couldn’t save — try again');
+      return;
+    }
+    state.editingId = null;
+    state.saveEdit = null;
+    state.cancelEdit = null;
+    state.store.update(m.id, { note: text, tag: tag }).then(function (updated) {
+      if (!updated) {
+        if (G.Overlay && G.Overlay.toast) G.Overlay.toast('Moment not found');
+        return;
+      }
+      hideCard();
+      if (G.Overlay && G.Overlay.toast) G.Overlay.toast('Moment updated ✨');
+    }).catch(function () {
+      if (G.Overlay && G.Overlay.toast) G.Overlay.toast('Couldn’t save — try again');
+    });
+  }
+
+  function openCardEdit(card, m, pct) {
+    state.editingId = m.id;
+    hideCardKeepOpen();
+    card.innerHTML = '';
+    var row = document.createElement('div');
+    row.className = 'row';
+    var time = document.createElement('span');
+    time.className = 'time';
+    time.textContent = '⏱ ' + G.formatTime(m.timestamp);
+    row.appendChild(time);
+    var headNote = document.createElement('span');
+    headNote.className = 'hint';
+    headNote.textContent = 'Edit moment';
+    row.appendChild(headNote);
+    card.appendChild(row);
+
+    var ta = document.createElement('textarea');
+    ta.className = 'mk-edit-note';
+    ta.placeholder = 'Write a note…';
+    ta.value = m.note || '';
+    card.appendChild(ta);
+
+    var draftTag = m.tag || null;
+    var tagsEl = document.createElement('div');
+    tagsEl.className = 'mk-edit-tags';
+    var opts = [{ id: null, text: 'none' }];
+    if (G.TAGS && G.TAGS.length) {
+      G.TAGS.forEach(function (tg) { opts.push({ id: tg.id, text: tg.emoji + ' ' + tg.label }); });
+    } else {
+      opts.push({ id: 'important', text: '🔥 important' }, { id: 'confusing', text: '❓ confusing' }, { id: 'clip', text: '📌 clip' });
+    }
+    var tagBtns = [];
+    opts.forEach(function (o) {
+      var b = document.createElement('button');
+      b.className = 'mk-tagbtn';
+      b.type = 'button';
+      b.textContent = o.text;
+      b.setAttribute('data-tag', o.id || '');
+      b.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        draftTag = o.id;
+        tagBtns.forEach(function (x) {
+          x.setAttribute('data-on', (x.getAttribute('data-tag') || '') === (draftTag || '') ? '1' : '0');
+        });
+      });
+      tagBtns.push(b);
+      tagsEl.appendChild(b);
+    });
+    tagBtns.forEach(function (x) {
+      x.setAttribute('data-on', (x.getAttribute('data-tag') || '') === (draftTag || '') ? '1' : '0');
+    });
+    card.appendChild(tagsEl);
+
+    var acts = document.createElement('div');
+    acts.className = 'mk-edit-actions';
+    var saveBtn = document.createElement('button');
+    saveBtn.className = 'jb';
+    saveBtn.type = 'button';
+    saveBtn.textContent = 'Save';
+    saveBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      saveCardEdit(m, card, ta.value, draftTag);
+    });
+    var cancelBtn = document.createElement('button');
+    cancelBtn.className = 'ed';
+    cancelBtn.type = 'button';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      cancelCardEdit(m, card, pct);
+    });
+    var hint = document.createElement('span');
+    hint.className = 'hint';
+    hint.style.marginLeft = 'auto';
+    hint.textContent = 'Ctrl↵ save · Esc cancel';
+    acts.appendChild(saveBtn);
+    acts.appendChild(cancelBtn);
+    acts.appendChild(hint);
+    card.appendChild(acts);
+
+    var arrow = document.createElement('div');
+    arrow.className = 'mk-arrow';
+    card.appendChild(arrow);
+    placeCard(card, pct);
+
+    state.saveEdit = function () { saveCardEdit(m, card, ta.value, draftTag); };
+    state.cancelEdit = function () { cancelCardEdit(m, card, pct); };
+    setTimeout(function () { try { ta.focus(); } catch (e) {} }, 30);
+  }
+
+  /* Clear the previous edit callbacks without removing the card element. */
+  function hideCardKeepOpen() {
+    state.saveEdit = null;
+    state.cancelEdit = null;
+  }
+
+  function cancelCardEdit(m, card, pct) {
+    state.editingId = null;
+    state.saveEdit = null;
+    state.cancelEdit = null;
+    renderCardView(card, m, pct);
+    placeCard(card, pct);
+  }
+
+  function showCard(pin, m, pct) {
+    if (state.cardFor === m.id && state.card) return;
+    hideCard();
+    var card = document.createElement('div');
+    card.className = 'mk-card';
+    renderCardView(card, m, pct);
     state.layer.appendChild(card);
-    // center the card above its pin, clamped so it never leaves the bar
-    var layerW = state.layer.offsetWidth || 1;
-    var cardW = card.offsetWidth || 280;
-    var half = cardW / 2;
-    var pinX = (pct / 100) * layerW;
-    var center = Math.min(Math.max(pinX, half), Math.max(half, layerW - half));
-    card.style.left = center + 'px';
-    card.style.transform = 'translateX(-50%)';
-    arrow.style.left = (pinX - center + half) + 'px';
-    arrow.style.transform = 'translateX(-50%) rotate(45deg)';
-
+    placeCard(card, pct);
     state.card = card;
     state.cardFor = m.id;
   }
@@ -228,18 +397,24 @@
       if (m.videoId !== vid) return;
       var pct = (m.timestamp / dur) * 100;
       if (pct < 0 || pct > 100) return;
+      var info = m.tag && G.tagInfo ? G.tagInfo(m.tag) : null;
       var pin = document.createElement('button');
       pin.type = 'button';
-      pin.className = 'mk-pin';
+      pin.className = 'mk-pin' + (info ? ' emoji' : '');
       pin.style.left = pct + '%';
-      pin.style.background = TAG_COLOR[m.tag] || '#FF8A65';
-      pin.setAttribute('aria-label', 'Moment at ' + G.formatTime(m.timestamp));
-      pin.title = G.formatTime(m.timestamp) + (m.note ? ' — ' + m.note : '');
+      if (info) {
+        pin.textContent = info.emoji;
+      } else {
+        pin.style.background = TAG_COLOR[m.tag] || '#FF8A65';
+      }
+      pin.setAttribute('aria-label', 'Moment at ' + G.formatTime(m.timestamp) + (info ? ' (' + info.label + ')' : ''));
+      pin.title = G.formatTime(m.timestamp) + (info ? ' · ' + info.label : '') + (m.note ? ' — ' + m.note : '');
       pin.addEventListener('mouseenter', function () { showCard(pin, m, pct); });
       pin.addEventListener('focus', function () { showCard(pin, m, pct); });
       pin.addEventListener('mouseleave', function () {
-        // keep card if pointer moved into it
+        // keep card if pointer moved into it or it is in edit mode
         setTimeout(function () {
+          if (state.editingId) return;
           if (state.card && !state.card.matches(':hover')) hideCard();
         }, 120);
       });
@@ -283,6 +458,27 @@
       state.store = store;
       store.list().then(function (list) { state.moments = list; render(); positionLayer(); });
       store.onChange(function (list) { state.moments = list; render(); positionLayer(); });
+      // Keep YouTube shortcuts from firing while editing a pin's note,
+      // and wire Ctrl+Enter save / Esc cancel for the inline editor.
+      document.addEventListener('keydown', function (ev) {
+        if (!state.editingId || ev.isComposing) return;
+        if (ev.key === 'Escape') {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (state.cancelEdit) state.cancelEdit();
+          return;
+        }
+        if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (state.saveEdit) state.saveEdit();
+          return;
+        }
+        ev.stopPropagation();
+      }, true);
+      document.addEventListener('keyup', function (ev) {
+        if (state.editingId) ev.stopPropagation();
+      }, true);
       // SPA / layout resilience
       window.addEventListener('resize', function () { positionLayer(); });
       if (window.ResizeObserver) {

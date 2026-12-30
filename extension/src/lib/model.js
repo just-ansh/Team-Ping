@@ -128,6 +128,7 @@
   G.createMoment = createMoment;
   G.formatTime = formatTime;
   G.momentLink = momentLink;
+  G.sanitizeTag = sanitizeTag;
   G.tagInfo = tagInfo;
   G.sortMoments = sortMoments;
   G.groupByVideo = groupByVideo;

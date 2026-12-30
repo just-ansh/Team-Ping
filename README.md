@@ -50,15 +50,16 @@ python -m http.server 8080     # or any static server
 | Shortcut | Action |
 |---|---|
 | `Alt+Shift+M` | Capture Moment (pauses video, prefilled timestamp, focused note) |
-| `Ctrl+Enter` | Save the open capture |
-| `Esc` | Cancel capture & resume playback |
+| `Alt+Shift+Q` | Quick Mark instantly (no note, no overlay — annotate later) |
+| `Ctrl+Enter` | Save the open capture or inline edit |
+| `Esc` | Cancel capture / inline edit & resume playback |
 | `Alt+Shift+L` | Open the Notes Library side panel |
 | `[` / `]` (on YouTube) | A–B loop: set loop start / loop end |
 | `/` (on gallery) | Focus search |
 
-- **Quick Mark** saves with no typing (annotate later).
-- Tags: 🔥 important · ❓ confusing · 📌 clip — pins on the timeline are colored by tag.
-- Hover a pin → preview note/tag, **Jump Back**, **Copy link**, or **Remove**; click → Jump Back to the exact second.
+- **Quick Mark** saves with no typing (annotate later): press `Alt+Shift+Q` on a YouTube video, or use the overlay’s Quick Mark button.
+- Tags: 🔥 important · ❓ confusing · 📌 clip — tagged timeline pins show the tag’s actual emoji; untagged moments stay colored circles (chapter pins stay gray circles).
+- Hover a pin → preview note/tag, **Jump Back**, **✏️ Edit** (note + tag), **Copy link**, or **Remove**; click → Jump Back to the exact second. Side-panel rows can also be edited inline.
 - In-player tools (top-left of the player): **Loop** and **+Queue** chips.
 
 ## Data & sync (local-first, Firebase-ready)
@@ -104,6 +105,7 @@ A speed pill (top-right of the player) toggles fast-forward. Off by default; cli
 ## Player workflow features
 
 - **Copy moment link** — every pin's hover card and every side-panel row has **Copy link**. It copies a clean, plain YouTube URL with a timestamp: `https://www.youtube.com/watch?v=<id>&t=<seconds>s`. Study-guide and evidence-list exports use the same link format (`Moments.momentLink` in `shared/model.js`).
+- **Editable moments** — every pin's hover card and every side-panel row has **✏️ Edit**. Edit the note in a textarea and change or clear the tag with chips (`Ctrl+Enter` saves, `Esc` cancels); saving updates storage, pins, emoji shape, side panel, badge and exports. Quick marks become normal annotated moments this way. Virtual chapter pins remain non-editable.
 - **Remove moments** — every pin's hover card and every side-panel row has **Remove**. Deletion updates storage immediately, removing the pin, panel row and toolbar badge count. Virtual chapter pins have no Remove (they are never stored).
 - **Smart Jump Back** — if the moment's video is already open in a tab, Jump Back seeks that tab in place and focuses it instead of opening a duplicate; otherwise it opens the link at the right timestamp.
 - **A–B loop** — click the **Loop** chip (top-left) to cycle: click 1 sets A, click 2 sets B, click 3 clears. Keyboard: `[` sets/re-sets A, `]` sets/updates B. When playback passes B it seeks back to A. Loop state is per video and resets on navigation; inert on Shorts and ads.
@@ -115,6 +117,9 @@ A speed pill (top-right of the player) toggles fast-forward. Off by default; cli
 **Shipped**
 - Speed control (up to 5x + optional ad speedup, default off)
 - Copy moment link (plain timestamped URL)
+- Edit moments (note + tag, pin card + side panel)
+- Quick Mark shortcut (`Alt+Shift+Q`)
+- Tag-emoji timeline pins
 - Remove moments (pin card + side panel)
 - Smart Jump Back (reuses an open tab, else opens new)
 - A–B loop
