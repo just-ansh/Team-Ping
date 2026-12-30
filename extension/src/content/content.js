@@ -8,7 +8,7 @@
 
   function currentVideoCount() {
     var vid = G.Youtube.videoId();
-    if (!vid) return 0;
+    if (!vid) return Promise.resolve(0);
     return store.list().then(function (list) {
       return list.filter(function (m) { return m.videoId === vid; }).length;
     });
