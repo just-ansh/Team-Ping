@@ -30,6 +30,32 @@
     return out;
   }
 
+  async function syncToBackend(action, data) {
+    try {
+      chrome.runtime.sendMessage({
+        type: 'syncToBackend',
+        action: action,
+        ...data
+      });
+    } catch (e) {
+      // Runtime unavailable — chrome.storage.local remains the local source of truth.
+    }
+  }
+
+  function toPayload(m) {
+    return {
+      id: m.id,
+      videoId: m.videoId,
+      videoTitle: m.videoTitle,
+      videoUrl: m.videoUrl,
+      thumbnail: m.thumbnail,
+      timestamp: m.timestamp,
+      note: m.note,
+      tag: m.tag,
+      createdAt: m.createdAt
+    };
+  }
+
   var Store = {
     KEY: KEY,
     QUEUE_KEY: QUEUE_KEY,
@@ -105,6 +131,7 @@
       var list = await Store.list();
       list.push(moment);
       await chrome.storage.local.set((function (o) { o[KEY] = list; return o; })({}));
+      syncToBackend('create', { moment: toPayload(moment) });
       return moment;
     },
 
@@ -134,6 +161,17 @@
       var list = await Store.list();
       list = list.filter(function (m) { return m.id !== id; });
       await chrome.storage.local.set((function (o) { o[KEY] = list; return o; })({}));
+      syncToBackend('delete', { id: id });
+      return list;
+    },
+
+    update: async function (id, patch) {
+      var list = await Store.list();
+      var found = list.find(function (m) { return m.id === id; });
+      if (!found) return list;
+      Object.assign(found, patch);
+      await chrome.storage.local.set((function (o) { o[KEY] = list; return o; })({}));
+      syncToBackend('update', { id: id, patch: patch });
       return list;
     },
 
@@ -148,14 +186,19 @@
       var list = await Store.list();
       var seen = new Set(list.map(function (m) { return m.id; }));
       var added = 0;
+      var newMoments = [];
       incoming.forEach(function (m) {
         if (!seen.has(m.id)) {
           list.push(m);
           seen.add(m.id);
           added += 1;
+          newMoments.push(m);
         }
       });
       await chrome.storage.local.set((function (o) { o[KEY] = list; return o; })({}));
+      newMoments.forEach(function (m) {
+        syncToBackend('create', { moment: toPayload(m) });
+      });
       return { total: list.length, added: added };
     },
 

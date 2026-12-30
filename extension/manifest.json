@@ -10,7 +10,7 @@
   },
   "background": { "service_worker": "src/background.js" },
   "permissions": ["storage", "sidePanel", "notifications", "clipboardWrite"],
-  "host_permissions": ["*://www.youtube.com/*", "*://youtube.com/*"],
+  "host_permissions": ["*://www.youtube.com/*", "*://youtube.com/*", "http://127.0.0.1:8000/*"],
   "side_panel": { "default_path": "src/sidepanel/sidepanel.html" },
   "commands": {
     "capture-moment": {
