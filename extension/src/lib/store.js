@@ -4,9 +4,96 @@
   var G = (globalThis.Moments = globalThis.Moments || {});
   var KEY = 'moments.v1';
   var SETTINGS = 'settings.v1';
+  var QUEUE_KEY = 'queue.v1';
+
+  /* Default settings shape; getSettings/setSettings normalize so partial
+     settings.v1 blobs (e.g. from an older version) keep working. */
+  var DEFAULTS = {
+    speed: { enabled: false, rate: 2, adEnabled: false, adRate: 5 },
+    chapters: { enabled: false },
+    queue: { enabled: false }
+  };
+
+  function normSettings(cur) {
+    var out = {};
+    ['speed', 'chapters', 'queue'].forEach(function (k) {
+      out[k] = {};
+      for (var p in DEFAULTS[k]) out[k][p] = DEFAULTS[k][p];
+    });
+    cur = (cur && typeof cur === 'object') ? cur : {};
+    ['speed', 'chapters', 'queue'].forEach(function (k) {
+      if (cur[k] && typeof cur[k] === 'object') {
+        for (var p in DEFAULTS[k]) if (cur[k][p] !== undefined) out[k][p] = cur[k][p];
+      }
+    });
+    for (var k2 in cur) if (!Object.prototype.hasOwnProperty.call(out, k2)) out[k2] = cur[k2];
+    return out;
+  }
 
   var Store = {
     KEY: KEY,
+    QUEUE_KEY: QUEUE_KEY,
+    getSettings: async function () {
+      var data = await chrome.storage.local.get(SETTINGS);
+      return normSettings(data[SETTINGS]);
+    },
+
+    setSettings: async function (patch) {
+      var cur = await Store.getSettings();
+      var next = normSettings(cur);
+      for (var k in patch) {
+        if (patch[k] && typeof patch[k] === 'object' && !Array.isArray(patch[k])) {
+          next[k] = Object.assign({}, next[k] || {}, patch[k]);
+        } else {
+          next[k] = patch[k];
+        }
+      }
+      await chrome.storage.local.set((function (o) { o[SETTINGS] = next; return o; })({}));
+      return next;
+    },
+
+    /* ---------------- queue (Up Next) ---------------- */
+
+    queueList: async function () {
+      var data = await chrome.storage.local.get(QUEUE_KEY);
+      var arr = data[QUEUE_KEY];
+      return Array.isArray(arr) ? arr : [];
+    },
+
+    addToQueue: async function (item) {
+      if (!item || !item.videoId) return Store.queueList();
+      var list = await Store.queueList();
+      var copy = Object.assign({}, item);
+      if (!copy.id) copy.id = copy.videoId;
+      // dedupe by videoId: move to end
+      list = list.filter(function (x) { return x.videoId !== copy.videoId; });
+      list.push(copy);
+      return Store.setQueue(list);
+    },
+
+    removeFromQueue: async function (id) {
+      if (id == null) return Store.queueList();
+      var list = await Store.queueList();
+      list = list.filter(function (x) { return (x.id || x.videoId) !== id; });
+      return Store.setQueue(list);
+    },
+
+    clearQueue: async function () {
+      return Store.setQueue([]);
+    },
+
+    setQueue: async function (list) {
+      if (!Array.isArray(list)) return Store.queueList();
+      await chrome.storage.local.set((function (o) { o[QUEUE_KEY] = list; return o; })({}));
+      return list;
+    },
+
+    onQueueChange: function (cb) {
+      chrome.storage.onChanged.addListener(function (changes, area) {
+        if (area !== 'local' || !changes[QUEUE_KEY]) return;
+        cb(Array.isArray(changes[QUEUE_KEY].newValue) ? changes[QUEUE_KEY].newValue : []);
+      });
+    },
 
     list: async function () {
       var data = await chrome.storage.local.get(KEY);
@@ -52,18 +139,6 @@
 
     exportJSON: async function () {
       return G.momentsToJSON(await Store.list());
-    },
-
-    getSettings: async function () {
-      var data = await chrome.storage.local.get(SETTINGS);
-      return data[SETTINGS] || {};
-    },
-
-    setSettings: async function (patch) {
-      var cur = await Store.getSettings();
-      var next = Object.assign({}, cur, patch);
-      await chrome.storage.local.set((function (o) { o[SETTINGS] = next; return o; })({}));
-      return next;
     },
 
     onChange: function (cb) {

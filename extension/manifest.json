@@ -10,6 +10,7 @@
   },
   "background": { "service_worker": "src/background.js" },
   "permissions": ["storage", "sidePanel", "notifications", "clipboardWrite"],
+  "host_permissions": ["*://www.youtube.com/*", "*://youtube.com/*"],
   "side_panel": { "default_path": "src/sidepanel/sidepanel.html" },
   "commands": {
     "capture-moment": {
@@ -31,6 +32,8 @@
         "src/content/youtube.js",
         "src/content/overlay.js",
         "src/content/markers.js",
+        "src/content/chapters.js",
+        "src/content/player-tools.js",
         "src/content/speed-pill.js",
         "src/content/content.js"
       ],

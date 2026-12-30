@@ -11,8 +11,9 @@
     var tag = m.tag && G.tagInfo ? G.tagInfo(m.tag) : null;
     var tagBit = tag ? ' `' + tag.emoji + ' ' + tag.label + '`' : '';
     var note = m.note ? mdEscape(m.note) : '_(no note — quick mark)_';
+    var link = (G.momentLink && G.momentLink(m)) || m.videoUrl;
     return '- **' + G.formatTime(m.timestamp) + '**' + tagBit + ' — ' + note +
-      '\n  <' + m.videoUrl + '&t=' + Math.floor(m.timestamp) + 's>';
+      '\n  <' + link + '>';
   }
 
   function studyGuideMarkdown(group, moments) {
@@ -41,7 +42,7 @@
       var note = m.note ? mdEscape(m.note).replace(/\|/g, '\\|') : '—';
       lines.push('| ' + (i + 1) + ' | ' + G.formatTime(m.timestamp) + ' | ' +
         (tag ? tag.emoji + ' ' + tag.label : '—') + ' | ' + note +
-        ' | [jump](' + m.videoUrl + '&t=' + Math.floor(m.timestamp) + 's) |');
+        ' | [jump](' + ((G.momentLink && G.momentLink(m)) || m.videoUrl) + ') |');
     });
     lines.push('');
     lines.push('_Source video: ' + group.videoUrl + '_');
