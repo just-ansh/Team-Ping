@@ -3,17 +3,35 @@
   'use strict';
   var G = window.Moments;
   var store = G.Store;
-  var state = { moments: [], query: '', tag: '' };
+  var state = { moments: [], query: '', tag: '', status: store.getStatus() };
+  var lastSnapshot = '';
 
   var grid = document.getElementById('grid');
   var qEl = document.getElementById('q');
   var toastEl = document.getElementById('toast');
+  var statusEl = document.getElementById('status');
+  var statusTextEl = document.getElementById('status-text');
 
   function toast(text) {
     toastEl.textContent = text;
     toastEl.classList.add('on');
     clearTimeout(toastEl.__t);
     toastEl.__t = setTimeout(function () { toastEl.classList.remove('on'); }, 2200);
+  }
+
+  function paintStatus(status) {
+    if (!statusEl || !statusTextEl) return;
+    statusEl.classList.remove('online', 'offline', 'connecting', 'local');
+    statusEl.classList.add(status || 'connecting');
+    if (status === 'online') {
+      statusTextEl.textContent = 'Synced with backend · live';
+    } else if (status === 'offline') {
+      statusTextEl.textContent = 'Backend offline · showing cached moments';
+    } else if (status === 'local') {
+      statusTextEl.textContent = 'Local-only mode · saved in this browser';
+    } else {
+      statusTextEl.textContent = 'Connecting to backend…';
+    }
   }
 
   function counts(list) {
@@ -92,7 +110,7 @@
         var info = G.tagInfo(m.tag);
         var tag = document.createElement('span');
         tag.className = 'tagmini ' + info.id;
-        tag.textContent = info.emoji + ' ' + info.label;
+        tag.textContent = info.label;
         l1.appendChild(tag);
       }
       var jump = document.createElement('button');
@@ -170,22 +188,35 @@
     if (!state.moments.length) {
       var empty = document.createElement('div');
       empty.className = 'empty-state';
-      empty.innerHTML =
-        '<div class="big">🌵</div><h2>No moments yet</h2>' +
-        '<p>Load the Chrome extension, open a YouTube video, and press <span class="kbd">Alt</span> <span class="kbd">Shift</span> <span class="kbd">M</span>. ' +
-        'Your moments will land here — or start with demo data to explore the gallery.</p>';
-      var btn = document.createElement('button');
-      btn.className = 'btn coral';
-      btn.textContent = '✨ Load demo data';
-      btn.addEventListener('click', seedNow);
-      empty.appendChild(btn);
+      if (state.status === 'offline') {
+        empty.innerHTML =
+          '<div class="big">📡</div><h2>Backend offline</h2>' +
+          '<p>Start the backend from the project root with <span class="kbd">.\\scripts\\start-dev.ps1</span> ' +
+          '(or run uvicorn on <b>127.0.0.1:8000</b>), then keep this gallery at ' +
+          '<b>http://localhost:8080/gallery.html</b>. Moments captured on YouTube will appear here automatically.</p>';
+        var retry = document.createElement('button');
+        retry.className = 'btn ghost';
+        retry.textContent = 'Retry connection';
+        retry.addEventListener('click', function () { refresh(); });
+        empty.appendChild(retry);
+      } else {
+        empty.innerHTML =
+          '<div class="big">No moments yet</div><h2>No moments yet</h2>' +
+          '<p>Load the Chrome extension, open a YouTube video, and press <span class="kbd">Alt</span> <span class="kbd">Shift</span> <span class="kbd">M</span>. ' +
+          'Your moments will land here — or start with demo data to explore the gallery.</p>';
+        var btn = document.createElement('button');
+        btn.className = 'btn coral';
+        btn.textContent = '✨ Load demo data';
+        btn.addEventListener('click', seedNow);
+        empty.appendChild(btn);
+      }
       grid.appendChild(empty);
       return;
     }
     if (!filtered.length) {
       var none = document.createElement('div');
       none.className = 'empty-state';
-      none.innerHTML = '<div class="big">🔍</div><h2>Nothing matches</h2><p>Try another word, or clear the tag filter.</p>';
+      none.innerHTML = '<div class="big">No results</div><h2>Nothing matches</h2><p>Try another word, or clear the tag filter.</p>';
       grid.appendChild(none);
       return;
     }
@@ -195,15 +226,23 @@
   function refresh() {
     return store.list().then(function (list) {
       state.moments = G.sortMoments(list);
-      render();
+      var snapshot = JSON.stringify(state.moments);
+      if (snapshot !== lastSnapshot) {
+        lastSnapshot = snapshot;
+        render();
+      } else {
+        updateChrome(state.moments);
+      }
     });
   }
 
   function seedNow() {
-    G.loadSeed(store).then(function (res) {
+    return G.loadSeed(store).then(function (res) {
       if (res.skipped) toast('You already have moments — cleared? use Demo data after clearing');
       else toast('Loaded ' + res.added + ' demo moments ✨');
-      refresh();
+      return refresh();
+    }).catch(function (e) {
+      toast('Demo data not loaded: ' + (e.message || 'backend unavailable'));
     });
   }
 
@@ -273,15 +312,28 @@
   });
   document.getElementById('btn-seed').addEventListener('click', function () {
     if (state.moments.length && !window.confirm('Replace your current moments with demo data?')) return;
-    store.clear().then(seedNow);
+    store.clear().then(seedNow).catch(function (e) {
+      toast('Demo data not loaded: ' + (e.message || 'backend unavailable'));
+    });
   });
 
-  store.onChange(function () { refresh(); });
-  refresh().then(function () {
-    // convenience: first visit gets demo data so the gallery is never empty in the demo
-    if (!state.moments.length && !localStorage.getItem('moments.seeded.v1')) {
-      localStorage.setItem('moments.seeded.v1', '1');
-      seedNow();
-    }
+  store.onStatus(function (status) {
+    state.status = status;
+    paintStatus(status);
+    if (!state.moments.length) render();
   });
+  paintStatus(state.status);
+
+  store.onChange(function () { refresh(); });
+  refresh();
+
+  // Keep the gallery in sync with moments captured in the extension: the
+  // backend is polled while the tab is visible and refreshed on focus.
+  setInterval(function () {
+    if (document.visibilityState === 'visible' && store.getStatus() !== 'local') refresh();
+  }, 2500);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') refresh();
+  });
+  window.addEventListener('focus', function () { refresh(); });
 })();

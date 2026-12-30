@@ -20,8 +20,8 @@
         <circle cx="17.5" cy="38" r="3.6" fill="#E9633F" opacity=".5"/><circle cx="46.5" cy="38" r="3.6" fill="#E9633F" opacity=".5"/>
       </svg>
       <div>
-        <div class="word">moments</div>
-        <div class="for">for YouTube</div>
+        <div class="word">Team-Ping</div>
+        <div class="for">journal</div>
       </div>
     </a>
 
@@ -47,15 +47,15 @@
     <div class="nlabel">Tags</div>
     <div class="ni" id="tag-important" style="cursor:pointer;height:34px">
       <span class="mdot" style="width:9px;height:9px;border-radius:50%;background:#FF8A65"></span>
-      🔥 important <span class="n" id="cnt-important">0</span>
+      important <span class="n" id="cnt-important">0</span>
     </div>
     <div class="ni" id="tag-confusing" style="cursor:pointer;height:34px">
       <span class="mdot" style="width:9px;height:9px;border-radius:50%;background:#FFD166"></span>
-      ❓ confusing <span class="n" id="cnt-confusing">0</span>
+      confusing <span class="n" id="cnt-confusing">0</span>
     </div>
     <div class="ni" id="tag-clip" style="cursor:pointer;height:34px">
       <span class="mdot" style="width:9px;height:9px;border-radius:50%;background:#7FB69E"></span>
-      📌 clip <span class="n" id="cnt-clip">0</span>
+      clip <span class="n" id="cnt-clip">0</span>
     </div>
 
     <div class="sp"></div>
@@ -88,7 +88,7 @@
       <input type="file" id="file-import" accept="application/json,.json" hidden>
     </div>
 
-    <div class="status"><span class="g"></span> Local-first · nothing leaves this browser</div>
+    <div class="status connecting" id="status"><span class="g"></span> <span id="status-text">Connecting to backend…</span></div>
   </aside>
 
   <!-- ============ MAIN ============ -->
@@ -116,9 +116,9 @@
 
     <div class="filters" id="filters">
       <button class="chip dark" data-tag="">All <span id="f-all">0</span></button>
-      <button class="chip imp" data-tag="important">🔥 important <span id="f-important">0</span></button>
-      <button class="chip con" data-tag="confusing">❓ confusing <span id="f-confusing">0</span></button>
-      <button class="chip clip" data-tag="clip">📌 clip <span id="f-clip">0</span></button>
+      <button class="chip imp" data-tag="important">important <span id="f-important">0</span></button>
+      <button class="chip con" data-tag="confusing">confusing <span id="f-confusing">0</span></button>
+      <button class="chip clip" data-tag="clip">clip <span id="f-clip">0</span></button>
       <span class="sort">Sort: by video &amp; time</span>
     </div>
 
@@ -141,6 +141,7 @@
 
 <script src="js/model.js"></script>
 <script src="js/exporters.js"></script>
+<script src="config.js"></script>
 <script src="js/store.js"></script>
 <script src="js/seed.js"></script>
 <script src="js/gallery.js"></script>

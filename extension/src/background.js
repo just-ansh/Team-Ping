@@ -2,6 +2,109 @@
 importScripts('./lib/model.js', './lib/exporters.js', './lib/store.js');
 
 var DASHBOARD_FALLBACK = 'http://localhost:8080/gallery.html';
+var BACKEND_URL = 'http://127.0.0.1:8000';
+var PENDING_DELETES_KEY = 'pendingDeletes.v1';
+
+/* ---------------- backend sync ----------------
+   chrome.storage.local is the source of truth. Every sync upserts the full
+   local moment list (idempotent) and replays pending deletes, so existing
+   moments are backfilled after the backend comes online or the extension is
+   reloaded. */
+async function getPendingDeletes() {
+  var data = await chrome.storage.local.get(PENDING_DELETES_KEY);
+  var arr = data[PENDING_DELETES_KEY];
+  return Array.isArray(arr) ? arr : [];
+}
+
+async function setPendingDeletes(list) {
+  var o = {};
+  o[PENDING_DELETES_KEY] = list;
+  await chrome.storage.local.set(o);
+}
+
+async function addPendingDelete(id) {
+  if (!id) return;
+  var list = await getPendingDeletes();
+  if (list.indexOf(id) === -1) {
+    list.push(id);
+    await setPendingDeletes(list);
+  }
+}
+
+async function removePendingDelete(id) {
+  var list = await getPendingDeletes();
+  var next = list.filter(function (x) { return x !== id; });
+  if (next.length !== list.length) await setPendingDeletes(next);
+}
+
+async function fetchWithTimeout(url, options, timeoutMs) {
+  var opts = Object.assign({ cache: 'no-store' }, options || {});
+  var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  var timer = null;
+  if (ctrl) {
+    opts.signal = ctrl.signal;
+    timer = setTimeout(function () { ctrl.abort(); }, timeoutMs || 3000);
+  }
+  try {
+    return await fetch(url, opts);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function doSyncAllToBackend() {
+  try {
+    var pending = await getPendingDeletes();
+    for (var i = 0; i < pending.length; i++) {
+      var id = pending[i];
+      var delResp = await fetchWithTimeout(
+        BACKEND_URL + '/api/moments/' + encodeURIComponent(id),
+        { method: 'DELETE' },
+        3000
+      );
+      if (!delResp.ok && delResp.status !== 404) {
+        throw new Error('delete failed: HTTP ' + delResp.status);
+      }
+      await removePendingDelete(id);
+    }
+
+    var moments = await Moments.Store.list();
+    if (moments.length) {
+      var syncResp = await fetchWithTimeout(
+        BACKEND_URL + '/api/moments/sync',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(moments)
+        },
+        5000
+      );
+      if (!syncResp.ok) throw new Error('sync failed: HTTP ' + syncResp.status);
+    }
+    return { ok: true, count: moments.length };
+  } catch (e) {
+    return { ok: false, error: String(e) };
+  }
+}
+
+var backendSyncRunning = null;
+var backendSyncAgain = false;
+
+function requestBackendSync() {
+  backendSyncAgain = true;
+  if (backendSyncRunning) return backendSyncRunning;
+  backendSyncRunning = (async function () {
+    var result = { ok: true };
+    while (backendSyncAgain) {
+      backendSyncAgain = false;
+      result = await doSyncAllToBackend();
+      if (!result.ok) break;
+    }
+    backendSyncRunning = null;
+    return result;
+  })();
+  return backendSyncRunning;
+}
 
 function dashboardUrl() {
   return chrome.storage.local.get('settings.v1').then(function (data) {
@@ -100,6 +203,11 @@ chrome.action.onClicked.addListener(async function (tab) {
 
 chrome.runtime.onInstalled.addListener(function () {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(function () {});
+  requestBackendSync();
+});
+
+chrome.runtime.onStartup.addListener(function () {
+  requestBackendSync();
 });
 
 /* ---------------- message router ---------------- */
@@ -136,6 +244,8 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     if (tabId != null) {
       chrome.storage.session.set({ lastYoutubeTab: tabId });
     }
+    // also retry any pending backend sync when a YouTube tab initialises
+    requestBackendSync();
     sendResponse({ ok: true });
     return false;
   }
@@ -251,5 +361,23 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     return true;
   }
 
+  if (msg.type === 'syncToBackend') {
+    (async function () {
+      try {
+        if (msg.action === 'delete' && msg.id) {
+          await addPendingDelete(msg.id);
+        }
+        var result = await requestBackendSync();
+        sendResponse({ ok: !!result.ok, result: result });
+      } catch (e) {
+        sendResponse({ ok: false, error: String(e) });
+      }
+    })();
+    return true; // async
+  }
+
   return false;
 });
+
+// Backfill existing chrome.storage.local moments whenever the worker boots.
+requestBackendSync();
