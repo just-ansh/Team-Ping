@@ -11,6 +11,7 @@
   var toastEl = document.getElementById('toast');
   var statusEl = document.getElementById('status');
   var statusTextEl = document.getElementById('status-text');
+  var demoBtn = document.getElementById('btn-seed');
 
   function toast(text) {
     toastEl.textContent = text;
@@ -32,6 +33,14 @@
     } else {
       statusTextEl.textContent = 'Connecting to backend…';
     }
+  }
+
+  function refreshDemoBtn() {
+    if (!demoBtn) return;
+    var on = store.getDemoState() === 'on';
+    demoBtn.setAttribute('data-demo', on ? 'on' : 'off');
+    demoBtn.textContent = on ? 'Demo data · ON' : 'Demo data · OFF';
+    demoBtn.classList.toggle('solid', on);
   }
 
   function counts(list) {
@@ -207,7 +216,15 @@
         var btn = document.createElement('button');
         btn.className = 'btn coral';
         btn.textContent = '✨ Load demo data';
-        btn.addEventListener('click', seedNow);
+        btn.addEventListener('click', function () {
+          store.seedDemo().then(function (res) {
+            toast('Loaded ' + res.added + ' demo moments ✨');
+            refreshDemoBtn();
+            return refresh();
+          }).catch(function (e) {
+            toast('Demo data not loaded: ' + (e.message || 'backend unavailable'));
+          });
+        });
         empty.appendChild(btn);
       }
       grid.appendChild(empty);
@@ -236,13 +253,16 @@
     });
   }
 
-  function seedNow() {
-    return G.loadSeed(store).then(function (res) {
-      if (res.skipped) toast('You already have moments — cleared? use Demo data after clearing');
+  function toggleDemo() {
+    var on = store.getDemoState() === 'on';
+    var promise = on ? store.clearDemo() : store.seedDemo();
+    promise.then(function (res) {
+      if (on) toast('Removed ' + res.removed + ' demo moments');
       else toast('Loaded ' + res.added + ' demo moments ✨');
+      refreshDemoBtn();
       return refresh();
     }).catch(function (e) {
-      toast('Demo data not loaded: ' + (e.message || 'backend unavailable'));
+      toast('Demo data: ' + (e.message || 'backend unavailable'));
     });
   }
 
@@ -310,12 +330,7 @@
     reader.readAsText(file);
     ev.target.value = '';
   });
-  document.getElementById('btn-seed').addEventListener('click', function () {
-    if (state.moments.length && !window.confirm('Replace your current moments with demo data?')) return;
-    store.clear().then(seedNow).catch(function (e) {
-      toast('Demo data not loaded: ' + (e.message || 'backend unavailable'));
-    });
-  });
+  document.getElementById('btn-seed').addEventListener('click', toggleDemo);
 
   store.onStatus(function (status) {
     state.status = status;
@@ -325,7 +340,19 @@
   paintStatus(state.status);
 
   store.onChange(function () { refresh(); });
-  refresh();
+  refresh().then(function () {
+    // Validate persisted demo state against actual data.
+    var on = store.getDemoState() === 'on';
+    if (on) {
+      var ids = store.demoIds();
+      var present = new Set(state.moments.map(function (m) { return m.id; }));
+      if (!ids.some(function (id) { return present.has(id); })) {
+        store.clearDemo().then(function () { refreshDemoBtn(); }).catch(function () { /* ignore */ });
+        on = false;
+      }
+    }
+    refreshDemoBtn();
+  });
 
   // Keep the gallery in sync with moments captured in the extension: the
   // backend is polled while the tab is visible and refreshed on focus.

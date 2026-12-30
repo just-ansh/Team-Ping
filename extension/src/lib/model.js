@@ -11,6 +11,18 @@
   var TAG_BY_ID = {};
   TAGS.forEach(function (t) { TAG_BY_ID[t.id] = t; });
 
+  /* Derive a neutral emoji for a custom tag from its colour family. */
+  function emojiForColor(color) {
+    var c = String(color || '').toLowerCase();
+    if (c.indexOf('#ff') === 0 || c.indexOf('ff8a') !== -1 || c.indexOf('#ff') === 0) return '🔥';
+    if (c.indexOf('#ffd1') !== -1 || c.indexOf('ffd1') !== -1 || c.indexOf('yellow') !== -1 || c.indexOf('amber') !== -1) return '❓';
+    if (c.indexOf('#7fb6') !== -1 || c.indexOf('sage') !== -1 || c.indexOf('green') !== -1) return '📌';
+    if (c.indexOf('#b9a7') !== -1 || c.indexOf('purple') !== -1 || c.indexOf('lav') !== -1) return '✨';
+    if (c.indexOf('#f4a7') !== -1 || c.indexOf('pink') !== -1) return '💗';
+    if (c.indexOf('#9ec9') !== -1 || c.indexOf('blue') !== -1) return '🔵';
+    return '🏷';
+  }
+
   var seq = 0;
   function uid() {
     try {
@@ -24,6 +36,30 @@
     if (!tag) return null;
     return Object.prototype.hasOwnProperty.call(TAG_BY_ID, tag) ? tag : null;
   }
+
+  /* Register (or update) a custom tag definition so it is accepted site-wide.
+     Built-in tags cannot be overridden by id. */
+  function registerTag(tagDef) {
+    if (!tagDef || !tagDef.id || !tagDef.name) return null;
+    var id = String(tagDef.id).trim();
+    if (BUILT_IN_IDS.indexOf(id) !== -1) return TAG_BY_ID[id] || null;
+    var def = Object.assign({}, tagDef);
+    def.id = id;
+    def.name = String(def.name).trim();
+    def.color = def.color || '#7FB69E';
+    if (!def.emoji) def.emoji = emojiForColor(def.color);
+    def.cls = def.cls || 'tag-' + id;
+    var existing = TAG_BY_ID[id];
+    if (existing) {
+      Object.assign(existing, def);
+    } else {
+      TAGS.push(def);
+      TAG_BY_ID[id] = def;
+    }
+    return def;
+  }
+
+  var BUILT_IN_IDS = ['important', 'confusing', 'clip'];
 
   function createMoment(input) {
     input = input || {};
@@ -128,8 +164,9 @@
   G.createMoment = createMoment;
   G.formatTime = formatTime;
   G.momentLink = momentLink;
-  G.sanitizeTag = sanitizeTag;
   G.tagInfo = tagInfo;
+  G.sanitizeTag = sanitizeTag;
+  G.registerTag = registerTag;
   G.sortMoments = sortMoments;
   G.groupByVideo = groupByVideo;
   G.filterMoments = filterMoments;
