@@ -35,7 +35,7 @@ def ensure_data_dir():
 
 def read_moments() -> list:
     ensure_data_dir()
-    with open(DATA_FILE, "r", encoding="utf-8") as f:
+    with open(DATA_FILE, "r", encoding="utf-8-sig") as f:
         data = json.load(f)
     return data if isinstance(data, list) else []
 
@@ -93,6 +93,47 @@ class MomentUpdate(BaseModel):
         return v
 
 
+class SyncResult(BaseModel):
+    total: int
+    added: int
+    updated: int
+
+
+def build_moment_entry(
+    moment: MomentCreate,
+    now: int,
+    existing: Optional[dict] = None,
+) -> dict:
+    """Normalise a create payload into a stored moment, preserving existing metadata."""
+    existing = existing or {}
+    video_id = moment.videoId
+    new_id = moment.id or existing.get("id") or str(uuid4())
+    created_at = moment.createdAt
+    if created_at is None:
+        created_at = existing.get("createdAt")
+    if created_at is None:
+        created_at = now
+    if "thumbnail" in moment.model_fields_set:
+        # Explicit null is meaningful (demo moments render an emoji tile).
+        thumbnail = moment.thumbnail
+    else:
+        thumbnail = (
+            existing.get("thumbnail")
+            or f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
+        )
+    return {
+        "id": new_id,
+        "videoId": video_id,
+        "videoTitle": moment.videoTitle or "Untitled video",
+        "videoUrl": moment.videoUrl or f"https://www.youtube.com/watch?v={video_id}",
+        "thumbnail": thumbnail,
+        "timestamp": moment.timestamp,
+        "note": moment.note or "",
+        "tag": moment.tag,
+        "createdAt": created_at,
+    }
+
+
 # ---------------------------------------------------------------------------
 # FastAPI application
 # ---------------------------------------------------------------------------
@@ -145,6 +186,53 @@ def list_moments(
             or q_lower in (m.get("videoId", "") or "").lower()
         ]
     return moments
+
+
+@app.post("/api/moments/sync", response_model=SyncResult)
+def sync_moments(moments: List[MomentCreate]):
+    """Idempotently upsert a batch of moments by id.
+
+    Used by the extension to backfill existing local moments and retry failed
+    syncs without running into duplicate-id 409 errors.
+    """
+    stored = read_moments()
+    by_id = {m.get("id"): i for i, m in enumerate(stored) if m.get("id")}
+    now = int(datetime.now(timezone.utc).timestamp() * 1000)
+    added = 0
+    updated = 0
+
+    for moment in moments:
+        target_id = moment.id
+        if target_id and target_id in by_id:
+            idx = by_id[target_id]
+            stored[idx] = build_moment_entry(moment, now, stored[idx])
+            updated += 1
+        else:
+            entry = build_moment_entry(moment, now)
+            by_id[entry["id"]] = len(stored)
+            stored.append(entry)
+            added += 1
+
+    write_moments(stored)
+    return {"total": len(stored), "added": added, "updated": updated}
+
+
+@app.put("/api/moments", response_model=List[Moment])
+def replace_moments(moments: List[MomentCreate]):
+    """Replace the whole collection (used by website demo/clear actions)."""
+    now = int(datetime.now(timezone.utc).timestamp() * 1000)
+    stored = []
+    by_id = {}
+    for moment in moments:
+        entry = build_moment_entry(moment, now)
+        existing_idx = by_id.get(entry["id"])
+        if existing_idx is not None:
+            stored[existing_idx] = entry
+        else:
+            by_id[entry["id"]] = len(stored)
+            stored.append(entry)
+    write_moments(stored)
+    return stored
 
 
 @app.get("/api/moments/{moment_id}", response_model=Moment)

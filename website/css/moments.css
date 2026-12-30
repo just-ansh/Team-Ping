@@ -340,7 +340,18 @@ img {
   height: 8px;
   border-radius: 50%;
   background: #49C08A;
-  box-shadow: 0 0 0 3px rgba(73, 192, 138, .22)
+  box-shadow: 0 0 0 3px rgba(73, 192, 138, .22);
+  flex: 0 0 auto
+}
+
+.status.offline .g {
+  background: #E9633F;
+  box-shadow: 0 0 0 3px rgba(233, 99, 63, .20)
+}
+
+.status.connecting .g {
+  background: #FFD166;
+  box-shadow: 0 0 0 3px rgba(255, 209, 102, .28)
 }
 
 .datacard {

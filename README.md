@@ -21,7 +21,7 @@ website/            static site: landing + gallery (no build step)
   js/  css/               model & exporters synced from shared/; localStorage store
 shared/             canonical data model + exporters (edit here, then run scripts/sync-shared.ps1)
 design/             approved UI mockups (PNG) + HTML sources used to render them
-scripts/            sync-shared.ps1 + CDP smoke tests (node 22+)
+scripts/            sync-shared.ps1 + start-dev.ps1 + CDP smoke tests (node 22+)
 MILESTONES.md       build progress against the agreed plan
 ```
 
@@ -32,18 +32,24 @@ MILESTONES.md       build progress against the agreed plan
 2. Enable **Developer mode** (top right)
 3. **Load unpacked** → select the `extension/` folder
 4. Open any YouTube video → press **`Alt+Shift+M`**
+5. After pulling updates, click **Reload** on the extension card and refresh open YouTube tabs
 
 > Already had YouTube tabs open before loading/reloading the extension? Refresh that tab once (**F5**) so the content script is injected. If you press the shortcut on a stale tab, moments shows a notification prompting a refresh instead of capturing.
 >
 > Capture is intentionally blocked while an ad is playing or the player is still loading — a toast explains why — so moments never save the ad clock or a bogus `0:00` timestamp.
 
-### 2. Website
-```bash
-cd website
-python -m http.server 8080     # or any static server
-# open http://localhost:8080/gallery.html
+### 2. Website + backend
+```powershell
+.\scripts\start-dev.ps1
+# or: powershell -ExecutionPolicy Bypass -File .\scripts\start-dev.ps1
 ```
-(Opening `index.html` / `gallery.html` directly as files also works.)
+The script creates `backend\.venv` if missing, installs `backend/requirements.txt` only when needed (hash marker), then starts:
+- FastAPI backend on http://127.0.0.1:8000 (health at /api/health, docs at /docs)
+- static website on http://localhost:8080
+Open http://localhost:8080/gallery.html.
+
+To start only the website: `cd website; python -m http.server 8080`.
+To start only the backend: `cd backend; .venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000`.
 
 ## Shortcuts
 
@@ -62,13 +68,15 @@ python -m http.server 8080     # or any static server
 - Hover a pin → preview note/tag, **Jump Back**, **✏️ Edit** (note + tag), or **Remove**; click → Jump Back to the exact second. Side-panel rows can also be edited inline, and row actions wrap onto the next line when the panel is narrow.
 - In-player tools (top-left of the player): **Loop** and **+Queue** chips.
 
-## Data & sync (local-first, Firebase-ready)
+## Data & sync (FastAPI backend, JSON storage, Firebase-ready)
 
-- Extension stores moments in `chrome.storage.local`; website in `localStorage`. Zero setup, private, demo-safe.
-- **Sync path for the demo:** side panel **Export JSON** (copies to clipboard) → gallery **📋 Paste JSON** (or **⬆ Import JSON** file).
-- **Moving to another browser/computer:** side panel **Import JSON** opens an import box that accepts pasted JSON, a **Choose .json file** picker, or a `.json` file dropped anywhere on the panel. Imports merge with existing moments (deduped by id) and refresh pins, panel and badge instantly.
+- The FastAPI backend stores moments in `backend/data/moments.json`. The extension stores captures in `chrome.storage.local` and syncs them to the backend automatically; existing local moments are backfilled when the extension starts/reloads.
+- The gallery reads from the backend and polls every few seconds, so new YouTube moments appear live without refreshing. The sidebar status shows online/offline state.
+- Backend offline: extension keeps saving locally and retries on the next capture/start; gallery shows cached moments with an offline status.
+- Open the gallery via `http://localhost:8080/gallery.html` (not `file://`) so the page can reach the backend on `127.0.0.1:8000`.
+- **JSON backup/transfer:** side panel **Export JSON** → gallery **📋 Paste JSON** / **⬆ Import JSON** (file picker or drag/drop). Imports merge by id and sync to the backend.
 - **Firebase hook:** paste a web config into `website/config.js` (`window.MOMENTS_FIREBASE_CONFIG`) to enable live sync later — the store adapter is the single swap point (same `Moments.Store` interface on both sides).
-- **✨ Demo data** button in the gallery sidebar loads 3 videos · 13 moments so the gallery is never empty on stage.
+- **✨ Demo data** is only loaded when you explicitly click the sidebar button; it is no longer auto-seeded.
 
 ## Demo script (the 6-step hero loop)
 
@@ -76,7 +84,7 @@ python -m http.server 8080     # or any static server
 2. Type a note, pick a tag (or **Quick Mark**) → `Ctrl+Enter` → “Moment saved ✨”.
 3. A colored pin appears on the progress bar at that second.
 4. Hover the pin → note preview; click → jumps back to that exact time.
-5. Open the gallery (`localhost:8080/gallery.html`) — paste the extension JSON (or use demo data) → the video card lists the moments.
+5. Open the gallery (`localhost:8080/gallery.html`) — the video card appears automatically from the backend (paste/import JSON or demo data are optional).
 6. Click **Copy study guide** → Markdown with ordered timestamps + links.
 
 Side panel (`Alt+Shift+L`) shows the same list anywhere, with Jump Back, Edit and Remove per row (wrapping onto a new line when narrow) — plus the Queue/Chapters toggles and Export/Import JSON in the footer.

@@ -1,12 +1,20 @@
-/* moments — website storage (localStorage-first, Firebase hook ready) */
+/* moments — website storage (backend-first with localStorage cache/fallback) */
 (function () {
   'use strict';
   var G = (window.Moments = window.Moments || {});
   var KEY = 'moments.v1';
   var listeners = [];
+  var statusListeners = [];
   var BACKEND_URL = (window.MOMENTS_BACKEND_URL && window.MOMENTS_BACKEND_URL !== 'null')
     ? window.MOMENTS_BACKEND_URL
     : '';
+  var backendStatus = BACKEND_URL ? 'connecting' : 'local';
+
+  var LEGACY_DEMO_VIDEOS = {
+    'gradient-descent': true,
+    'css-grid-10': true,
+    'climate-briefing': true
+  };
 
   function read() {
     try {
@@ -15,22 +23,58 @@
     } catch (e) { return []; }
   }
 
+  function cacheWrite(list) {
+    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* storage full/blocked */ }
+  }
+
   function write(list) {
-    localStorage.setItem(KEY, JSON.stringify(list));
+    cacheWrite(list);
     listeners.forEach(function (cb) { cb(list); });
     return list;
   }
 
-  async function fetchBackend(path, options) {
-    if (!BACKEND_URL) return null;
+  function setStatus(next) {
+    if (backendStatus === next) return;
+    backendStatus = next;
+    statusListeners.forEach(function (cb) {
+      try { cb(next); } catch (e) { /* ignore listener errors */ }
+    });
+  }
+
+  /* Older builds auto-seeded demo moments into localStorage only. Remove that
+     stale cache once so it can't masquerade as real data while the backend is
+     offline. Explicit demo loads are unaffected (they are saved via the API). */
+  (function cleanupLegacyAutoSeed() {
     try {
-      var resp = await fetch(BACKEND_URL + path, options);
-      if (!resp.ok) return null;
-      if (resp.status === 204) return { ok: true };
-      return await resp.json();
+      if (!localStorage.getItem('moments.seeded.v1')) return;
+      localStorage.removeItem('moments.seeded.v1');
+      var arr = read();
+      var allDemo = arr.length > 0 && arr.every(function (m) {
+        return m && LEGACY_DEMO_VIDEOS[m.videoId];
+      });
+      if (allDemo) localStorage.removeItem(KEY);
+    } catch (e) { /* ignore */ }
+  })();
+
+  async function fetchBackend(path, options) {
+    if (!BACKEND_URL) return { ok: false, skipped: true, status: 0, data: null };
+    try {
+      var opts = Object.assign({ cache: 'no-store' }, options || {});
+      var resp = await fetch(BACKEND_URL + path, opts);
+      var data = null;
+      if (resp.status !== 204) {
+        try { data = await resp.json(); } catch (e) { data = null; }
+      }
+      return { ok: resp.ok, status: resp.status, data: data };
     } catch (e) {
-      return null;
+      return { ok: false, status: 0, data: null, error: String(e) };
     }
+  }
+
+  function backendError(res, fallback) {
+    var detail = res && res.data && res.data.detail;
+    if (detail && typeof detail !== 'string') detail = fallback;
+    return new Error(detail || fallback || 'Backend unavailable');
   }
 
   function toPayload(m) {
@@ -49,39 +93,67 @@
 
   var Store = {
     list: async function () {
-      var backendData = await fetchBackend('/api/moments', { method: 'GET' });
-      if (backendData && Array.isArray(backendData)) {
-        return backendData;
+      if (!BACKEND_URL) return read();
+      var res = await fetchBackend('/api/moments', { method: 'GET' });
+      if (res.ok && Array.isArray(res.data)) {
+        cacheWrite(res.data);
+        setStatus('online');
+        return res.data;
       }
+      setStatus('offline');
       return read();
     },
 
     add: async function (m) {
-      await fetchBackend('/api/moments', {
+      if (!BACKEND_URL) {
+        var local = read();
+        local.push(m);
+        return write(local);
+      }
+      var res = await fetchBackend('/api/moments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(toPayload(m))
       });
-      var list = read();
-      list.push(m);
-      write(list);
-      return m;
+      if (!res.ok) {
+        setStatus('offline');
+        throw backendError(res, 'Backend unavailable — moment not saved');
+      }
+      setStatus('online');
+      var saved = res.data || m;
+      var list = read().filter(function (x) { return x.id !== saved.id; });
+      list.push(saved);
+      return write(list);
     },
 
     remove: async function (id) {
-      await fetchBackend('/api/moments/' + encodeURIComponent(id), {
-        method: 'DELETE'
-      });
+      if (BACKEND_URL) {
+        var res = await fetchBackend('/api/moments/' + encodeURIComponent(id), {
+          method: 'DELETE'
+        });
+        if (!res.ok && res.status !== 404) {
+          setStatus('offline');
+          throw backendError(res, 'Backend unavailable — moment not deleted');
+        }
+        setStatus('online');
+      }
       var list = read().filter(function (m) { return m.id !== id; });
       return write(list);
     },
 
     update: async function (id, patch) {
-      await fetchBackend('/api/moments/' + encodeURIComponent(id), {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patch)
-      });
+      if (BACKEND_URL) {
+        var res = await fetchBackend('/api/moments/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch)
+        });
+        if (!res.ok) {
+          setStatus('offline');
+          throw backendError(res, 'Backend unavailable — moment not updated');
+        }
+        setStatus('online');
+      }
       var list = read().map(function (m) {
         if (m.id === id) {
           return Object.assign({}, m, patch);
@@ -92,45 +164,66 @@
       return list.find(function (m) { return m.id === id; });
     },
 
-    replaceAll: function (list) {
-      return Promise.resolve(write(list));
+    replaceAll: async function (list) {
+      list = Array.isArray(list) ? list : [];
+      if (!BACKEND_URL) return write(list);
+      var res = await fetchBackend('/api/moments', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(list.map(toPayload))
+      });
+      if (!res.ok) {
+        setStatus('offline');
+        throw backendError(res, 'Backend unavailable — could not replace moments');
+      }
+      setStatus('online');
+      var saved = (res.data && Array.isArray(res.data)) ? res.data : list;
+      return write(saved);
     },
 
     importJSON: async function (text) {
       var incoming = G.parseMomentsJSON(text);
-      var list = read();
-      var seen = new Set(list.map(function (m) { return m.id; }));
-      var added = 0;
+      var current = await Store.list();
+      var seen = new Set(current.map(function (m) { return m.id; }));
       var newMoments = [];
       incoming.forEach(function (m) {
         if (!seen.has(m.id)) {
-          list.push(m);
           seen.add(m.id);
-          added += 1;
           newMoments.push(m);
         }
       });
-      write(list);
-      newMoments.forEach(function (m) {
-        fetchBackend('/api/moments', {
+      if (newMoments.length && BACKEND_URL) {
+        var res = await fetchBackend('/api/moments/sync', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(toPayload(m))
+          body: JSON.stringify(newMoments.map(toPayload))
         });
-      });
-      return Promise.resolve({ total: list.length, added: added });
+        if (!res.ok) {
+          setStatus('offline');
+          throw backendError(res, 'Backend unavailable — import not saved');
+        }
+        setStatus('online');
+      }
+      var list = current.concat(newMoments);
+      write(list);
+      return { total: list.length, added: newMoments.length };
     },
 
     exportJSON: async function () {
-      var backendData = await fetchBackend('/api/moments', { method: 'GET' });
-      var source = (backendData && Array.isArray(backendData))
-        ? backendData
-        : read();
-      return Promise.resolve(G.momentsToJSON(source));
+      var list = await Store.list();
+      return G.momentsToJSON(list);
     },
 
     clear: function () {
-      return Promise.resolve(write([]));
+      return Store.replaceAll([]);
+    },
+
+    getStatus: function () {
+      return backendStatus;
+    },
+
+    onStatus: function (cb) {
+      statusListeners.push(cb);
     },
 
     onChange: function (cb) {
@@ -143,10 +236,7 @@
 
   G.Store = Store;
 
-  /* ---- optional Firebase sync (team can paste config in config.js) ----
-     When window.MOMENTS_FIREBASE_CONFIG exists, moments sync live between
-     the extension (once its adapter is wired) and this website. Default is
-     local-only storage, zero setup, demo-ready. */
+  /* ---- optional Firebase sync (team can paste config in config.js) ---- */
   if (window.MOMENTS_FIREBASE_CONFIG) {
     console.info('[moments] Firebase config detected — live sync adapter not wired yet (local store active).');
   }

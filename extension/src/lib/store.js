@@ -30,12 +30,11 @@
     return out;
   }
 
-  async function syncToBackend(action, data) {
+  function syncToBackend(action, data) {
     try {
-      chrome.runtime.sendMessage({
-        type: 'syncToBackend',
-        action: action,
-        ...data
+      chrome.runtime.sendMessage(Object.assign({ type: 'syncToBackend', action: action }, data || {}), function () {
+        // Read lastError so Chrome doesn't log "Unchecked runtime.lastError".
+        void chrome.runtime.lastError;
       });
     } catch (e) {
       // Runtime unavailable — chrome.storage.local remains the local source of truth.
@@ -154,6 +153,13 @@
       }
       list[idx] = next;
       await chrome.storage.local.set((function (o) { o[KEY] = list; return o; })({}));
+      syncToBackend('update', {
+        id: id,
+        patch: {
+          note: next.note,
+          tag: next.tag
+        }
+      });
       return next;
     },
 
@@ -165,18 +171,9 @@
       return list;
     },
 
-    update: async function (id, patch) {
-      var list = await Store.list();
-      var found = list.find(function (m) { return m.id === id; });
-      if (!found) return list;
-      Object.assign(found, patch);
-      await chrome.storage.local.set((function (o) { o[KEY] = list; return o; })({}));
-      syncToBackend('update', { id: id, patch: patch });
-      return list;
-    },
-
     replaceAll: async function (list) {
       await chrome.storage.local.set((function (o) { o[KEY] = list; return o; })({}));
+      syncToBackend('syncAll', {});
       return list;
     },
 
