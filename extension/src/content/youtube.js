@@ -11,7 +11,41 @@
     video: function () {
       var root = Y.playerRoot();
       if (!root) return null;
-      return root.querySelector('video.html5-main-video') || root.querySelector('video');
+      var videos = root.querySelectorAll('video');
+      if (!videos.length) return null;
+      // During ads / transitions YouTube can keep more than one video element
+      // in the player (some hidden and parked at 0:00). Prefer a visible main
+      // content video instead of blindly taking the first match.
+      function visible(v) {
+        if (!v || !v.isConnected) return false;
+        var r = v.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      }
+      var visibleMain = null, visibleAny = null, mainAny = null, firstAny = null;
+      for (var i = 0; i < videos.length; i++) {
+        var v = videos[i];
+        var isMain = v.classList && v.classList.contains('html5-main-video');
+        if (!firstAny) firstAny = v;
+        if (isMain && !mainAny) mainAny = v;
+        if (visible(v)) {
+          if (!visibleAny) visibleAny = v;
+          if (isMain && !visibleMain) visibleMain = v;
+        }
+      }
+      return visibleMain || visibleAny || mainAny || firstAny;
+    },
+
+    isAd: function () {
+      var root = Y.playerRoot();
+      if (root && root.classList && root.classList.contains('ad-showing')) return true;
+      return Boolean(document.querySelector('.html5-video-player.ad-showing'));
+    },
+
+    isReady: function () {
+      var v = Y.video();
+      if (!v) return false;
+      if (typeof v.readyState === 'number' && v.readyState < 1) return false;
+      return isFinite(v.currentTime);
     },
 
     isWatchPage: function () {

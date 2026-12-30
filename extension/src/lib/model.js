@@ -54,6 +54,14 @@
     return h > 0 ? h + ':' + mm + ':' + ss : mm + ':' + ss;
   }
 
+/* Build a clean YouTube timestamp link: https://www.youtube.com/watch?v=<id>&t=<sec>s
+   (strips any existing t / list / v params). Returns null if no videoId. */
+  function momentLink(m) {
+    var id = (m && m.videoId) ? String(m.videoId).trim() : '';
+    if (!id) return null;
+    return 'https://www.youtube.com/watch?v=' + id + '&t=' + Math.floor(Number(m.timestamp) || 0) + 's';
+  }
+
   function tagInfo(tag) {
     return TAG_BY_ID[tag] || null;
   }
@@ -119,6 +127,7 @@
   G.uid = uid;
   G.createMoment = createMoment;
   G.formatTime = formatTime;
+  G.momentLink = momentLink;
   G.tagInfo = tagInfo;
   G.sortMoments = sortMoments;
   G.groupByVideo = groupByVideo;

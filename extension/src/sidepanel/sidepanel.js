@@ -3,12 +3,18 @@
   'use strict';
   var G = window.Moments;
   var store = G.Store;
-  var state = { query: '', tag: '', moments: [] };
+  var state = { query: '', tag: '', moments: [], queueEnabled: false, chaptersEnabled: false };
 
   var listEl = document.getElementById('list');
   var countEl = document.getElementById('count');
   var qEl = document.getElementById('q');
   var toastEl = document.getElementById('toast');
+  var qnextEl = document.getElementById('qnext');
+  var qnextListEl = document.getElementById('qnext-list');
+  var qnextAddBtn = document.getElementById('qnext-add');
+  var qnextClearBtn = document.getElementById('qnext-clear');
+  var chaptersToggleBtn = document.getElementById('chapters-toggle');
+  var queueToggleBtn = document.getElementById('queue-toggle');
 
   function toast(text) {
     toastEl.textContent = text;
@@ -89,6 +95,7 @@
         jb.addEventListener('click', function () {
           chrome.runtime.sendMessage({
             type: 'jumpBack',
+            videoId: m.videoId,
             videoUrl: m.videoUrl,
             timestamp: m.timestamp
           }, function (resp) {
@@ -96,6 +103,31 @@
           });
         });
         l1.appendChild(jb);
+        var cb = document.createElement('button');
+        cb.className = 'jb';
+        cb.textContent = 'Copy link';
+        cb.addEventListener('click', function () {
+          if (!G.momentLink) { toast('Copy link unavailable'); return; }
+          G.copyText(G.momentLink(m)).then(function () {
+            toast('Link copied 🔗');
+          }).catch(function () {
+            toast('Copy failed');
+          });
+        });
+        l1.appendChild(cb);
+        var rm = document.createElement('button');
+        rm.className = 'jb danger';
+        rm.type = 'button';
+        rm.textContent = 'Remove';
+        rm.title = 'Delete this moment';
+        rm.addEventListener('click', function () {
+          store.remove(m.id).then(function () {
+            toast('Moment removed 🗑️');
+          }).catch(function () {
+            toast('Couldn’t remove — try again');
+          });
+        });
+        l1.appendChild(rm);
         row.appendChild(l1);
         var txt = document.createElement('div');
         txt.className = 'ptxt' + (m.note ? '' : ' empty');
@@ -103,6 +135,87 @@
         row.appendChild(txt);
         listEl.appendChild(row);
       });
+    });
+  }
+
+  function renderQNext() {
+    var enabled = !!state.queueEnabled;
+    if (qnextEl) qnextEl.style.display = enabled ? '' : 'none';
+    if (!enabled || !qnextListEl) return;
+    store.queueList().then(function (list) {
+      var items = Array.isArray(list) ? list : [];
+      if (!items.length) {
+        qnextListEl.innerHTML = '<div class="empty">No queued videos yet.</div>';
+        return;
+      }
+      qnextListEl.innerHTML = '';
+      items.forEach(function (it) {
+        var row = document.createElement('div');
+        row.className = 'qrow';
+        var t = document.createElement('span');
+        t.textContent = (it.videoTitle || it.videoId || '').slice(0, 42);
+        row.appendChild(t);
+        var play = document.createElement('button');
+        play.className = 'jb';
+        play.textContent = '▶';
+        play.title = 'Play this video';
+        play.addEventListener('click', function () {
+          chrome.runtime.sendMessage({ type: 'jumpBack', videoUrl: it.videoUrl, timestamp: 0 }, function (resp) {
+            if (!resp || !resp.ok) toast('Couldn’t jump — try opening the video');
+          });
+        });
+        row.appendChild(play);
+        var rm = document.createElement('button');
+        rm.className = 'jb';
+        rm.textContent = '✕';
+        rm.title = 'Remove from queue';
+        rm.addEventListener('click', function () {
+          store.removeFromQueue(it.id).then(function () { renderQNext(); });
+        });
+        row.appendChild(rm);
+        qnextListEl.appendChild(row);
+      });
+    });
+  }
+
+  function addCurrentFromSidePanel() {
+    chrome.runtime.sendMessage({ type: 'addCurrentVideo' }, function (resp) {
+      if (!resp || !resp.ok) { toast('Not on a video'); return; }
+      store.addToQueue(resp.item).then(function () { renderQNext(); });
+    });
+  }
+
+  function clearQueueSidePanel() {
+    store.clearQueue().then(function () { renderQNext(); });
+  }
+
+  function refreshSettings() {
+    return store.getSettings().then(function (s) {
+      state.queueEnabled = !!(s && s.queue && s.queue.enabled);
+      state.chaptersEnabled = !!(s && s.chapters && s.chapters.enabled);
+      if (qnextEl) qnextEl.style.display = state.queueEnabled ? '' : 'none';
+      if (chaptersToggleBtn) {
+        chaptersToggleBtn.textContent = 'Chapters: ' + (state.chaptersEnabled ? 'on' : 'off');
+      }
+      if (queueToggleBtn) {
+        queueToggleBtn.textContent = 'Queue: ' + (state.queueEnabled ? 'on' : 'off');
+      }
+      renderQNext();
+    });
+  }
+
+  function toggleChapters() {
+    store.setSettings({ chapters: { enabled: !state.chaptersEnabled } }).then(function (s) {
+      state.chaptersEnabled = !!(s.chapters && s.chapters.enabled);
+      if (chaptersToggleBtn) chaptersToggleBtn.textContent = 'Chapters: ' + (state.chaptersEnabled ? 'on' : 'off');
+    });
+  }
+
+  function toggleQueue() {
+    store.setSettings({ queue: { enabled: !state.queueEnabled } }).then(function (s) {
+      state.queueEnabled = !!(s.queue && s.queue.enabled);
+      if (queueToggleBtn) queueToggleBtn.textContent = 'Queue: ' + (state.queueEnabled ? 'on' : 'off');
+      renderQNext();
     });
   }
 
@@ -143,6 +256,20 @@
     });
   });
 
+  if (qnextAddBtn) qnextAddBtn.addEventListener('click', addCurrentFromSidePanel);
+  if (qnextClearBtn) qnextClearBtn.addEventListener('click', clearQueueSidePanel);
+  if (chaptersToggleBtn) chaptersToggleBtn.addEventListener('click', toggleChapters);
+  if (queueToggleBtn) queueToggleBtn.addEventListener('click', toggleQueue);
+
+  // react to settings changes (toggles) and queue changes from elsewhere
+  if (chrome.storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener(function (changes, area) {
+      if (area !== 'local') return;
+      if (changes['settings.v1']) refreshSettings();
+      if (changes['queue.v1']) renderQNext();
+    });
+  }
   store.onChange(function () { refresh(); });
   refresh();
+  refreshSettings();
 })();

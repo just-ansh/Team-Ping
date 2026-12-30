@@ -35,9 +35,22 @@
 
   <main class="list" id="list"></main>
 
+  <section class="qnext" id="qnext" style="display:none">
+    <div class="qnext-head">
+      <span>Up Next</span>
+      <span class="acts">
+        <button class="btn ghost" id="qnext-add">Add current</button>
+        <button class="btn ghost" id="qnext-clear">Clear</button>
+      </span>
+    </div>
+    <div class="qnext-list" id="qnext-list"></div>
+  </section>
+
   <footer class="foot">
     <div class="sync"><span class="g"></span> All moments synced ✨</div>
     <div class="acts">
+      <button class="btn ghost" id="queue-toggle">Queue: off</button>
+      <button class="btn ghost" id="chapters-toggle">Chapters: off</button>
       <button class="btn ghost" id="export" title="Copy all moments as JSON">Export JSON</button>
       <button class="btn coral" id="dashboard">Open dashboard ↗</button>
     </div>

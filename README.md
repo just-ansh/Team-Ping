@@ -10,8 +10,8 @@
 ```
 extension/          Chrome MV3 extension (load unpacked)
   manifest.json
-  src/background.js       commands, side panel, jump-back routing, badge
-  src/content/            youtube.js · overlay.js · markers.js · content.js
+  src/background.js       commands, side panel, jump-back/queue routing, badge
+  src/content/            youtube.js · overlay.js · markers.js · chapters.js · player-tools.js · speed-pill.js · speed-hook.js · content.js
   src/sidepanel/          Notes Library side panel
   src/lib/                model / exporters / store (synced from shared/)
   assets/icon128.png
@@ -33,6 +33,10 @@ MILESTONES.md       build progress against the agreed plan
 3. **Load unpacked** → select the `extension/` folder
 4. Open any YouTube video → press **`Alt+Shift+M`**
 
+> Already had YouTube tabs open before loading/reloading the extension? Refresh that tab once (**F5**) so the content script is injected. If you press the shortcut on a stale tab, moments shows a notification prompting a refresh instead of capturing.
+>
+> Capture is intentionally blocked while an ad is playing or the player is still loading — a toast explains why — so moments never save the ad clock or a bogus `0:00` timestamp.
+
 ### 2. Website
 ```bash
 cd website
@@ -49,11 +53,13 @@ python -m http.server 8080     # or any static server
 | `Ctrl+Enter` | Save the open capture |
 | `Esc` | Cancel capture & resume playback |
 | `Alt+Shift+L` | Open the Notes Library side panel |
+| `[` / `]` (on YouTube) | A–B loop: set loop start / loop end |
 | `/` (on gallery) | Focus search |
 
 - **Quick Mark** saves with no typing (annotate later).
 - Tags: 🔥 important · ❓ confusing · 📌 clip — pins on the timeline are colored by tag.
-- Hover a pin → preview note/tag; click → Jump Back to the exact second.
+- Hover a pin → preview note/tag, **Jump Back**, **Copy link**, or **Remove**; click → Jump Back to the exact second.
+- In-player tools (top-left of the player): **Loop** and **+Queue** chips.
 
 ## Data & sync (local-first, Firebase-ready)
 
@@ -71,7 +77,7 @@ python -m http.server 8080     # or any static server
 5. Open the gallery (`localhost:8080/gallery.html`) — paste the extension JSON (or use demo data) → the video card lists the moments.
 6. Click **Copy study guide** → Markdown with ordered timestamps + links.
 
-Side panel (`Alt+Shift+L`) shows the same list anywhere, with Jump Back per row.
+Side panel (`Alt+Shift+L`) shows the same list anywhere, with Jump Back, Copy link and Remove per row — plus the Queue/Chapters footer toggles.
 
 ## Testing
 
@@ -80,6 +86,8 @@ node scripts/ext-smoke.mjs        # phase 1: load extension, capture, save, mark
 node scripts/ext-smoke2.mjs       # phase 2: hover preview, click-jump, side panel list + jump (4 checks)
 ```
 Requires headless Edge started with `--load-extension=… --remote-debugging-port=9334` (see script headers). Update `PORT` / `EXT_ID` if your unpacked id differs. Unit check for exporters: see `shared/exporters.js` (pure functions).
+
+> The later workflow features (speed, copy link, loop, chapters, queue, remove, smart Jump Back, capture hardening) were validated with CDP scripts against a fresh Edge profile; the results and date-stamped notes are recorded in [MILESTONES.md](MILESTONES.md).
 
 ## Mockups
 
@@ -91,4 +99,33 @@ Tracked in [MILESTONES.md](MILESTONES.md) — capture engine, markers, side pane
 
 ## Speed control (fast forward)
 
-A speed pill (top-right of the player) toggles fast-forward. Off by default; click to enable, then choose a rate from 1.5x/2x/3x/4x/5x. Ads have a separate speed (default 5x, toggleable). Turning the pill off restores the natural playback rate (1x default). Settings persist in extension storage (`settings.v1` -> `speed`).
+A speed pill (top-right of the player) toggles fast-forward. Off by default; click to enable, then choose a rate from 1.5x/2x/3x/4x/5x. Ad speedup is a separate option, also **off by default** (5x when enabled). Turning the pill off restores the natural playback rate (1x default). Settings persist in extension storage (`settings.v1` -> `speed`).
+
+## Player workflow features
+
+- **Copy moment link** — every pin's hover card and every side-panel row has **Copy link**. It copies a clean, plain YouTube URL with a timestamp: `https://www.youtube.com/watch?v=<id>&t=<seconds>s`. Study-guide and evidence-list exports use the same link format (`Moments.momentLink` in `shared/model.js`).
+- **Remove moments** — every pin's hover card and every side-panel row has **Remove**. Deletion updates storage immediately, removing the pin, panel row and toolbar badge count. Virtual chapter pins have no Remove (they are never stored).
+- **Smart Jump Back** — if the moment's video is already open in a tab, Jump Back seeks that tab in place and focuses it instead of opening a duplicate; otherwise it opens the link at the right timestamp.
+- **A–B loop** — click the **Loop** chip (top-left) to cycle: click 1 sets A, click 2 sets B, click 3 clears. Keyboard: `[` sets/re-sets A, `]` sets/updates B. When playback passes B it seeks back to A. Loop state is per video and resets on navigation; inert on Shorts and ads.
+- **Description chapters as virtual pins** — when enabled, `m:ss` / `h:mm:ss` chapter timestamps found in the video description render as gray pins on the progress bar; clicking one seeks to that chapter. Chapters are **never stored** in your library — they are purely virtual pins re-parsed from the current video's description. Toggle with **Chapters** in the side-panel footer; **off by default** (`settings.v1` -> `chapters.enabled`).
+- **Up Next queue (Option A)** — toggle **Queue** in the side-panel footer (off by default, `settings.v1` -> `queue.enabled`). When on, the **+Queue** chip (and **Add current** in the Up Next panel) adds the current video; the side panel's Up Next list shows queued videos with play/remove/clear controls. When a video ends, the next queued video opens in a new tab and is removed from the queue. Queue is stored under `queue.v1` (deduped by video ID, most recently added last).
+
+## Roadmap
+
+**Shipped**
+- Speed control (up to 5x + optional ad speedup, default off)
+- Copy moment link (plain timestamped URL)
+- Remove moments (pin card + side panel)
+- Smart Jump Back (reuses an open tab, else opens new)
+- A–B loop
+- Description chapters as virtual pins (toggle, default off)
+- Up Next queue — Option A (current-video queue, toggle, default off)
+
+**On hold**
+- Up Next queue — Option B (thumbnail hover queue): deferred; Option A covers the demo flow without adding hover UI to every thumbnail.
+
+**Future ideas**
+- Resume / continue-watching markers per video
+- One-tap frame screenshot attached to a moment
+- Transcript-synced notes panel (searchable captions alongside moments)
+- Optional live sync via the Firebase hook

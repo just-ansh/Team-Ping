@@ -16,10 +16,14 @@ function lastYoutubeTab() {
   });
 }
 
+function isYoutubeUrl(url) {
+  return /^https?:\/\/(www\.)?youtube\.com\//.test(url || '');
+}
+
 function notifyOffYouTube(tab) {
   var url = '';
-  try { url = (tab && tab.url) || ''; } catch (e) { /* tabs permission */ }
-  var onYoutube = /^https?:\/\/(www\.)?youtube\.com\//.test(url);
+  try { url = (tab && tab.url) || ''; } catch (e) { /* ignore */ }
+  var onYoutube = isYoutubeUrl(url);
   chrome.notifications.create({
     type: 'basic',
     iconUrl: chrome.runtime.getURL('assets/icon128.png'),
@@ -30,15 +34,36 @@ function notifyOffYouTube(tab) {
   }).catch(function () { /* notifications unavailable */ });
 }
 
+async function resolveCaptureTab(tab) {
+  if (tab && tab.id != null) {
+    try {
+      var fresh = await chrome.tabs.get(tab.id);
+      if (fresh) return fresh;
+    } catch (e) { /* fall back to the passed tab */ }
+    return tab;
+  }
+  try {
+    var active = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    if (active && active[0] && active[0].id != null) return active[0];
+  } catch (e) { /* ignore */ }
+  var id = await lastYoutubeTab();
+  if (id != null) {
+    try { return await chrome.tabs.get(id); } catch (e) { /* ignore */ }
+  }
+  return null;
+}
+
 /* ---------------- commands ---------------- */
 chrome.commands.onCommand.addListener(async function (command, tab) {
   if (command === 'capture-moment') {
-    var tabId = tab && tab.id != null ? tab.id : await lastYoutubeTab();
-    if (tabId == null) return notifyOffYouTube();
+    var target = await resolveCaptureTab(tab);
+    var tabId = target && target.id != null ? target.id : null;
+    if (tabId == null) return notifyOffYouTube(target);
     try {
-      await chrome.tabs.sendMessage(tabId, { type: 'openCapture' });
+      var resp = await chrome.tabs.sendMessage(tabId, { type: 'openCapture' });
+      if (!resp || !resp.ok) notifyOffYouTube(target);
     } catch (e) {
-      notifyOffYouTube(tab);
+      notifyOffYouTube(target);
     }
   } else if (command === 'open-library') {
     try {
@@ -66,6 +91,31 @@ chrome.runtime.onInstalled.addListener(function () {
 chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
   var tabId = sender.tab && sender.tab.id;
 
+  // addCurrentVideo can come from a content script (sender.tab set) or from
+  // the side panel / player tools (resolve via lastYoutubeTab)
+  if (msg.type === 'addCurrentVideo') {
+    var forwardAdd = function (tid) {
+      if (tid == null) { sendResponse({ ok: false, error: 'no video tab' }); return; }
+      chrome.tabs.sendMessage(tid, { type: 'addCurrentVideo' }, function (resp) {
+        if (chrome.runtime.lastError || !resp) {
+          sendResponse({ ok: false, error: chrome.runtime.lastError ? chrome.runtime.lastError.message : 'no response' });
+        } else {
+          sendResponse(resp);
+        }
+      });
+    };
+    // only trust sender.tab when the message actually came from a YouTube
+    // content script; extension pages (side panel in a tab) also get sender.tab
+    var senderUrl = sender.url || (sender.tab && sender.tab.url) || '';
+    var fromYoutubeTab = tabId != null && /^https?:\/\/(www\.)?youtube\.com\//.test(senderUrl);
+    if (fromYoutubeTab) {
+      forwardAdd(tabId);
+    } else {
+      lastYoutubeTab().then(forwardAdd).catch(function (e) { sendResponse({ ok: false, error: String(e) }); });
+    }
+    return true; // async response
+  }
+
   if (msg.type === 'hello') {
     // remember the most recent YouTube tab so Jump Back / commands can find it
     if (tabId != null) {
@@ -84,20 +134,86 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     return false;
   }
 
+  // The current video just ended: drop queue entries for the current video
+  // (if any), then open the next one in a new tab and remove it from the queue.
+  if (msg.type === 'queueAdvance') {
+    (async function () {
+      var list = await Moments.Store.queueList();
+      if (!list || !list.length) { sendResponse({ ok: true }); return; }
+      // find the current tab's video id (prefer the one reported by the content script)
+      var vid = msg.videoId || null;
+      if (!vid && tabId != null) {
+        try {
+          var t = await chrome.tabs.get(tabId);
+          if (t && t.url) {
+            try { vid = new URL(t.url).searchParams.get('v'); } catch (e) { /* not a youtube url */ }
+          }
+        } catch (e) { /* ignore */ }
+      }
+      // drop any remaining queue entries for the video that just ended
+      if (vid) {
+        var rest = list.filter(function (x) { return x.videoId !== vid; });
+        if (rest.length !== list.length) {
+          await Moments.Store.setQueue(rest);
+          list = rest;
+        }
+      }
+      if (!list.length) { sendResponse({ ok: true }); return; }
+      var head = list[0];
+      await Moments.Store.removeFromQueue(head.id || head.videoId);
+      await chrome.tabs.create({ url: head.videoUrl || ('https://www.youtube.com/watch?v=' + head.videoId) });
+      sendResponse({ ok: true });
+    })().catch(function (e) { sendResponse({ ok: false, error: String(e) }); });
+    return true; // async
+  }
+
   if (msg.type === 'jumpBack') {
     (async function () {
-      var tabId2 = await lastYoutubeTab();
-      if (tabId2 != null) {
-        try {
-          await chrome.tabs.sendMessage(tabId2, { type: 'seek', timestamp: msg.timestamp });
-          var t = await chrome.tabs.get(tabId2);
-          await chrome.tabs.update(tabId2, { active: true });
-          if (t.windowId != null) await chrome.windows.update(t.windowId, { focused: true });
-          sendResponse({ ok: true, via: 'seek' });
-          return;
-        } catch (e) { /* fall through to open URL */ }
+      var targetVideoId = msg.videoId || null;
+      if (!targetVideoId && msg.videoUrl) {
+        try { targetVideoId = new URL(msg.videoUrl).searchParams.get('v'); } catch (e) { /* ignore */ }
       }
-      await chrome.tabs.create({ url: msg.videoUrl + '&t=' + Math.floor(msg.timestamp) + 's' });
+      if (targetVideoId) {
+        // Reuse the tab already showing this video (if any) instead of
+        // opening a duplicate. Candidates: active first, then most recently used.
+        var candidates = [];
+        try {
+          var allTabs = await chrome.tabs.query({
+            url: ['*://www.youtube.com/watch*', '*://youtube.com/watch*']
+          });
+          candidates = (allTabs || []).filter(function (t) {
+            try { return new URL(t.url).searchParams.get('v') === targetVideoId; }
+            catch (e) { return false; }
+          }).sort(function (a, b) {
+            if (Boolean(a.active) !== Boolean(b.active)) return a.active ? -1 : 1;
+            return (b.lastAccessed || 0) - (a.lastAccessed || 0);
+          });
+        } catch (e) { candidates = []; }
+        for (var i = 0; i < candidates.length; i++) {
+          var candId = candidates[i].id;
+          if (candId == null) continue;
+          try {
+            // Confirm the player really is on the target video (SPA safety),
+            // then seek in place. Tabs without our content script reject and
+            // are skipped, falling through to open a new tab below.
+            var state = await chrome.tabs.sendMessage(candId, { type: 'getState' });
+            if (!state || !state.ok || state.videoId !== targetVideoId) continue;
+            var seekResp = await chrome.tabs.sendMessage(candId, {
+              type: 'seek', videoId: targetVideoId, timestamp: msg.timestamp
+            });
+            if (seekResp && seekResp.ok) {
+              var t = await chrome.tabs.get(candId);
+              await chrome.tabs.update(candId, { active: true });
+              if (t.windowId != null) await chrome.windows.update(t.windowId, { focused: true });
+              chrome.storage.session.set({ lastYoutubeTab: candId }).catch(function () {});
+              sendResponse({ ok: true, via: 'seek-existing' });
+              return;
+            }
+          } catch (e) { /* try next candidate / fall through to open URL */ }
+        }
+      }
+      var sep = msg.videoUrl.indexOf('?') === -1 ? '?' : '&';
+      await chrome.tabs.create({ url: msg.videoUrl + sep + 't=' + Math.floor(msg.timestamp) + 's' });
       sendResponse({ ok: true, via: 'open' });
     })().catch(function (e) {
       sendResponse({ ok: false, error: String(e) });

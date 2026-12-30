@@ -12,8 +12,15 @@
     moments: [],
     timer: null,
     initialized: false,
-    store: null
+    store: null,
+    chSig: ''
   };
+
+  function chapterSignature() {
+    if (!(G.Chapters && typeof G.Chapters.isEnabled === 'function' && G.Chapters.isEnabled())) return 'off';
+    var chs = (typeof G.Chapters.list === 'function') ? G.Chapters.list() : [];
+    return JSON.stringify(chs || []);
+  }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -35,6 +42,7 @@
     style.textContent = [
       '.mk-pin{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);',
       'border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:auto;cursor:pointer;padding:0;}',
+      '.mk-pin.chapter{background:#9C9087 !important;border-color:#fff;}',
       '.mk-pin:hover,.mk-pin:focus-visible{width:16px;height:16px;box-shadow:0 0 0 5px rgba(255,138,101,.35),0 3px 8px rgba(0,0,0,.5);outline:none;}',
       '.mk-card{position:absolute;bottom:calc(100% + 10px);width:280px;background:#FFFBF5;color:#2E2A27;border-radius:16px;',
       'padding:11px 13px 10px;box-shadow:0 18px 40px rgba(10,8,20,.5),inset 0 0 0 1px rgba(255,255,255,.6);',
@@ -45,12 +53,15 @@
       '.mk-card .note{font-size:14.5px;font-weight:600;line-height:1.35;letter-spacing:-.1px;',
       'display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}',
       '.mk-card .note.empty{color:#9C9087;font-style:italic;font-weight:550;}',
-      '.mk-card .foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:7px;border-top:1.5px dashed #E6D5C1;}',
+      '.mk-card .foot{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;padding-top:7px;border-top:1.5px dashed #E6D5C1;}',
       '.mk-card .hint{font-size:10.5px;color:#9C9087;font-weight:600;}',
-      '.mk-card .jb{display:inline-flex;align-items:center;gap:4px;height:27px;padding:0 11px;border-radius:999px;',
+      '.mk-card .jb{display:inline-flex;align-items:center;gap:4px;height:27px;padding:0 10px;border-radius:999px;',
       'background:linear-gradient(180deg,#FF9E7E,#F5744C);color:#fff;font-size:11.5px;font-weight:750;border:none;cursor:pointer;',
       'box-shadow:0 5px 12px rgba(233,99,63,.35),inset 0 1px 0 rgba(255,255,255,.4);font-family:inherit;}',
       '.mk-card .jb:active{transform:translateY(1px);}',
+      '.mk-card .rm{display:inline-flex;align-items:center;gap:4px;height:27px;padding:0 10px;border-radius:999px;',
+      'background:#fff;color:#B8441F;font-size:11.5px;font-weight:750;border:1.5px solid #FFC9B3;cursor:pointer;font-family:inherit;}',
+      '.mk-card .rm:hover{background:#B8441F;border-color:#B8441F;color:#fff;}',
       '.mk-arrow{position:absolute;bottom:-5px;width:12px;height:12px;background:#FFFBF5;transform:rotate(45deg);border-radius:2px;}'
     ].join('');
     layer.appendChild(style);
@@ -129,9 +140,6 @@
     card.appendChild(note);
     var foot = document.createElement('div');
     foot.className = 'foot';
-    var hint = document.createElement('span');
-    hint.className = 'hint';
-    hint.textContent = 'click pin to jump back';
     var jb = document.createElement('button');
     jb.className = 'jb';
     jb.type = 'button';
@@ -140,8 +148,26 @@
       ev.stopPropagation();
       jumpTo(m);
     });
-    foot.appendChild(hint);
     foot.appendChild(jb);
+    var copyBtn = document.createElement('button');
+    copyBtn.className = 'jb';
+    copyBtn.type = 'button';
+    copyBtn.textContent = 'Copy link';
+    copyBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      copyMomentLink(m);
+    });
+    foot.appendChild(copyBtn);
+    var removeBtn = document.createElement('button');
+    removeBtn.className = 'rm';
+    removeBtn.type = 'button';
+    removeBtn.textContent = 'Remove';
+    removeBtn.title = 'Delete this moment';
+    removeBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      removeMoment(m);
+    });
+    foot.appendChild(removeBtn);
     card.appendChild(foot);
     var arrow = document.createElement('div');
     arrow.className = 'mk-arrow';
@@ -163,11 +189,30 @@
     state.cardFor = m.id;
   }
 
+  function copyMomentLink(m) {
+    if (!G.copyText || !G.momentLink) return;
+    var url = G.momentLink(m);
+    if (!url) return;
+    G.copyText(url).then(function () {
+      if (G.Overlay && G.Overlay.toast) G.Overlay.toast('Link copied 🔗');
+    }).catch(function () {});
+  }
+
   function jumpTo(m) {
     G.Youtube.seek(m.timestamp);
     G.Youtube.play();
     hideCard();
     if (G.Overlay && G.Overlay.toast) G.Overlay.toast('Jumped back to ' + G.formatTime(m.timestamp) + ' ⏪');
+  }
+
+  function removeMoment(m) {
+    hideCard();
+    if (!state.store || !state.store.remove) return;
+    state.store.remove(m.id).then(function () {
+      if (G.Overlay && G.Overlay.toast) G.Overlay.toast('Moment removed 🗑️');
+    }).catch(function () {
+      if (G.Overlay && G.Overlay.toast) G.Overlay.toast('Couldn’t remove — try again');
+    });
   }
 
   function render() {
@@ -205,6 +250,30 @@
       });
       layer.appendChild(pin);
     });
+
+    // virtual chapter pins (description timestamps), when chapters are enabled
+    if (G.Chapters && typeof G.Chapters.isEnabled === 'function' && G.Chapters.isEnabled()) {
+      var chs = (typeof G.Chapters.list === 'function') ? G.Chapters.list() : [];
+      chs.forEach(function (c) {
+        if (!c || !isFinite(c.timestamp) || c.timestamp < 0 || c.timestamp > dur) return;
+        var pct = (c.timestamp / dur) * 100;
+        if (pct < 0 || pct > 100) return;
+        var pin = document.createElement('button');
+        pin.type = 'button';
+        pin.className = 'mk-pin chapter';
+        pin.style.left = pct + '%';
+        pin.title = (c.title ? c.title + ' — ' : '') + G.formatTime(c.timestamp);
+        pin.setAttribute('aria-label', 'Chapter at ' + G.formatTime(c.timestamp));
+        pin.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          G.Youtube.seek(c.timestamp);
+          G.Youtube.play();
+          hideCard();
+        });
+        layer.appendChild(pin);
+      });
+    }
   }
 
   var Markers = {
@@ -222,6 +291,11 @@
         if (root) ro.observe(root);
       }
       state.timer = setInterval(function () {
+        var chSig = chapterSignature();
+        if (chSig !== state.chSig) {
+          state.chSig = chSig;
+          render();
+        }
         if (!positionLayer()) return;
         // duration can appear late (metadata load); re-render when it becomes available
         var dur = G.Youtube.duration();

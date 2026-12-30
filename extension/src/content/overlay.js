@@ -179,6 +179,16 @@
 
     open: function () {
       if (!G.Youtube.isWatchPage()) return false;
+      // Never capture an ad's clock (or a player that has not loaded yet):
+      // that silently saved moments at 0:00 and pinned them at the far left.
+      if (G.Youtube.isAd && G.Youtube.isAd()) {
+        Overlay.toast('Ad is playing — capture once your video resumes');
+        return false;
+      }
+      if (G.Youtube.isReady && !G.Youtube.isReady()) {
+        Overlay.toast('Video still loading — try again in a moment');
+        return false;
+      }
       var ctx = G.Youtube.context();
       if (!ctx) return false;
       build();
