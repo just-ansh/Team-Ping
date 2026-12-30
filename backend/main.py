@@ -21,7 +21,10 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 DATA_FILE = os.path.join(DATA_DIR, "moments.json")
+TAGS_FILE = os.path.join(DATA_DIR, "tags.json")
 
+# Built-in tags are immutable: they cannot be renamed, recoloured or deleted.
+BUILT_IN_TAGS = ("important", "confusing", "clip")
 ALLOWED_TAGS = (None, "important", "confusing", "clip")
 
 
@@ -46,6 +49,36 @@ def write_moments(moments: list):
         json.dump(moments, f, indent=2, ensure_ascii=False)
 
 
+def read_tags() -> list:
+    """Read persisted custom tags. Built-in tags are not stored here."""
+    ensure_data_dir()
+    if not os.path.exists(TAGS_FILE):
+        return []
+    with open(TAGS_FILE, "r", encoding="utf-8-sig") as f:
+        data = json.load(f)
+    return data if isinstance(data, list) else []
+
+
+def write_tags(tags: list):
+    ensure_data_dir()
+    with open(TAGS_FILE, "w", encoding="utf-8") as f:
+        json.dump(tags, f, indent=2, ensure_ascii=False)
+
+
+def custom_tag_ids() -> set:
+    """Ids of user-defined (custom) tags persisted in tags.json."""
+    return {t.get("id") for t in read_tags() if t.get("id")}
+
+
+def is_valid_tag(tag: Optional[str]) -> bool:
+    """A tag is valid if it is None, a built-in, or a stored custom tag."""
+    if tag is None:
+        return True
+    if tag in BUILT_IN_TAGS:
+        return True
+    return tag in custom_tag_ids()
+
+
 # ---------------------------------------------------------------------------
 # Pydantic models — schema matches shared/model.js createMoment()
 # ---------------------------------------------------------------------------
@@ -63,8 +96,8 @@ class MomentBase(BaseModel):
     @field_validator("tag")
     @classmethod
     def validate_tag(cls, v):
-        if v is not None and v not in ("important", "confusing", "clip"):
-            raise ValueError("tag must be one of: important, confusing, clip")
+        if v is not None and not is_valid_tag(v):
+            raise ValueError("tag must be a built-in or existing custom tag")
         return v
 
 
@@ -88,9 +121,28 @@ class MomentUpdate(BaseModel):
     @field_validator("tag")
     @classmethod
     def validate_tag(cls, v):
-        if v is not None and v not in ("important", "confusing", "clip"):
-            raise ValueError("tag must be one of: important, confusing, clip")
+        if v is not None and not is_valid_tag(v):
+            raise ValueError("tag must be a built-in or existing custom tag")
         return v
+
+
+class TagBase(BaseModel):
+    id: str = Field(..., min_length=1, description="Tag id (slug)")
+    name: str = Field(..., min_length=1, max_length=40, description="Tag display name")
+    color: str = Field(default="#7FB69E", description="Hex colour for the tag")
+
+
+class TagCreate(TagBase):
+    pass
+
+
+class TagUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=40)
+    color: Optional[str] = Field(default=None)
+
+
+class Tag(TagBase):
+    moment_count: int = Field(default=0)
 
 
 class SyncResult(BaseModel):
@@ -372,3 +424,111 @@ def delete_moment(moment_id: str):
             write_moments(moments)
             return
     raise HTTPException(status_code=404, detail=f"Moment {moment_id} not found")
+
+
+# ---------------------------------------------------------------------------
+# Tag definitions (built-in + custom)
+# ---------------------------------------------------------------------------
+
+BUILT_IN_TAG_DEFS = [
+    {"id": "important", "name": "important", "color": "#FF8A65"},
+    {"id": "confusing", "name": "confusing", "color": "#FFD166"},
+    {"id": "clip", "name": "clip", "color": "#7FB69E"},
+]
+
+
+def tag_moment_counts() -> dict:
+    """Return {tag_id: count} for all moments, ignoring null tags."""
+    counts: dict = {}
+    for m in read_moments():
+        tag = m.get("tag")
+        if tag:
+            counts[tag] = counts.get(tag, 0) + 1
+    return counts
+
+
+def all_tags_with_counts() -> list:
+    """Merge built-in tags with persisted custom tags, each with moment count."""
+    counts = tag_moment_counts()
+    out = []
+    for t in BUILT_IN_TAG_DEFS:
+        out.append({**t, "moment_count": counts.get(t["id"], 0)})
+    for t in read_tags():
+        # Custom tags override nothing; just append with count.
+        out.append({**t, "moment_count": counts.get(t.get("id"), 0)})
+    return out
+
+
+@app.get("/api/tags", response_model=List[Tag])
+def list_tags():
+    """List all tags (built-in + custom) with moment counts."""
+    return all_tags_with_counts()
+
+
+@app.post("/api/tags", response_model=Tag, status_code=201)
+def create_tag(tag: TagCreate):
+    """Create a custom tag. Built-in ids are reserved."""
+    tid = tag.id.strip()
+    if tid in BUILT_IN_TAGS:
+        raise HTTPException(status_code=409, detail=f"Tag id '{tid}' is reserved")
+    existing = read_tags()
+    if any(t.get("id") == tid for t in existing):
+        raise HTTPException(status_code=409, detail=f"Tag with id '{tid}' already exists")
+    if any(str(t.get("name", "")).lower() == tag.name.strip().lower() for t in existing):
+        raise HTTPException(status_code=409, detail=f"Tag name '{tag.name}' already exists")
+    entry = {
+        "id": tid,
+        "name": tag.name.strip(),
+        "color": tag.color or "#7FB69E",
+    }
+    existing.append(entry)
+    write_tags(existing)
+    return {**entry, "moment_count": 0}
+
+
+@app.patch("/api/tags/{tag_id}", response_model=Tag)
+def update_tag(tag_id: str, patch: TagUpdate):
+    """Rename or recolour a custom tag. Built-in tags cannot be modified."""
+    if tag_id in BUILT_IN_TAGS:
+        raise HTTPException(status_code=409, detail=f"Built-in tag '{tag_id}' cannot be modified")
+    tags = read_tags()
+    for i, t in enumerate(tags):
+        if t.get("id") == tag_id:
+            update_data = patch.model_dump(exclude_unset=True)
+            if "name" in update_data and update_data["name"]:
+                if any(
+                    o.get("id") != tag_id
+                    and str(o.get("name", "")).lower() == update_data["name"].strip().lower()
+                    for o in tags
+                ):
+                    raise HTTPException(
+                        status_code=409, detail=f"Tag name '{update_data['name']}' already exists"
+                    )
+                update_data["name"] = update_data["name"].strip()
+            tags[i] = {**t, **update_data}
+            write_tags(tags)
+            counts = tag_moment_counts()
+            return {**tags[i], "moment_count": counts.get(tag_id, 0)}
+    raise HTTPException(status_code=404, detail=f"Tag {tag_id} not found")
+
+
+@app.delete("/api/tags/{tag_id}", status_code=204)
+def delete_tag(tag_id: str):
+    """Delete a custom tag and unassign it from all moments. Built-ins cannot be deleted."""
+    if tag_id in BUILT_IN_TAGS:
+        raise HTTPException(status_code=409, detail=f"Built-in tag '{tag_id}' cannot be deleted")
+    tags = read_tags()
+    if not any(t.get("id") == tag_id for t in tags):
+        raise HTTPException(status_code=404, detail=f"Tag {tag_id} not found")
+    # Unassign the tag from all moments so nothing references a deleted tag.
+    moments = read_moments()
+    changed = False
+    for m in moments:
+        if m.get("tag") == tag_id:
+            m["tag"] = None
+            changed = True
+    if changed:
+        write_moments(moments)
+    tags = [t for t in tags if t.get("id") != tag_id]
+    write_tags(tags)
+    return

@@ -3,6 +3,8 @@
   'use strict';
   var G = (window.Moments = window.Moments || {});
   var KEY = 'moments.v1';
+  var DEMO_IDS_KEY = 'moments.demo-ids.v1';
+  var DEMO_STATE_KEY = 'moments.demo-state.v1';
   var listeners = [];
   var statusListeners = [];
   var BACKEND_URL = (window.MOMENTS_BACKEND_URL && window.MOMENTS_BACKEND_URL !== 'null')
@@ -25,6 +27,28 @@
 
   function cacheWrite(list) {
     try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) { /* storage full/blocked */ }
+  }
+
+  function readDemoIds() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(DEMO_IDS_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (e) { return []; }
+  }
+
+  function writeDemoIds(ids) {
+    try { localStorage.setItem(DEMO_IDS_KEY, JSON.stringify(ids)); } catch (e) { /* storage full/blocked */ }
+  }
+
+  function readDemoState() {
+    try {
+      var s = localStorage.getItem(DEMO_STATE_KEY);
+      return s === 'on' || s === 'off' ? s : 'off';
+    } catch (e) { return 'off'; }
+  }
+
+  function writeDemoState(state) {
+    try { localStorage.setItem(DEMO_STATE_KEY, state); } catch (e) { /* storage full/blocked */ }
   }
 
   function write(list) {
@@ -181,21 +205,118 @@
       return write(saved);
     },
 
-    importJSON: async function (text) {
-      var parsed;
-      try {
-        parsed = typeof text === 'string' ? JSON.parse(text) : text;
-      } catch (e) {
-        throw new Error('Invalid JSON');
+    /* ---------- Demo data toggle ---------- */
+
+    getDemoState: function () {
+      return readDemoState();
+    },
+
+    demoIds: function () {
+      return readDemoIds();
+    },
+
+    seedDemo: async function () {
+      var current = await Store.list();
+      var demoVideos = { 'gradient-descent': true, 'css-grid-10': true, 'climate-briefing': true };
+      function isLegacyDemo(m) {
+        return m && demoVideos[m.videoId] && (m.thumbnail === null || m.thumbnail === undefined);
       }
-      if (BACKEND_URL) {
-        var res = await fetchBackend('/api/moments/import', {
+
+      // Clean up any leftover legacy demo moments (random-uuid ids from old builds).
+      var legacyIds = current.filter(isLegacyDemo).map(function (m) { return m.id; });
+      if (BACKEND_URL && legacyIds.length) {
+        for (var li = 0; li < legacyIds.length; li++) {
+          await fetchBackend('/api/moments/' + encodeURIComponent(legacyIds[li]), { method: 'DELETE' });
+        }
+      }
+      current = current.filter(function (m) { return !isLegacyDemo(m); });
+
+      var currentIds = new Set(current.map(function (m) { return m.id; }));
+      var seed = G.seedMoments();
+      var newMoments = seed.filter(function (m) { return !currentIds.has(m.id); });
+
+      if (newMoments.length) {
+        if (BACKEND_URL) {
+          var res = await fetchBackend('/api/moments/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newMoments.map(toPayload))
+          });
+          if (!res.ok) {
+            setStatus('offline');
+            throw backendError(res, 'Backend unavailable — demo data not loaded');
+          }
+          setStatus('online');
+        }
+      }
+
+      var combined = current.concat(newMoments);
+      write(combined);
+
+      var ids = G.demoMomentIds ? G.demoMomentIds() : [];
+      writeDemoIds(ids);
+      writeDemoState('on');
+      return { total: combined.length, added: newMoments.length };
+    },
+
+    clearDemo: async function () {
+      var demoIds = readDemoIds();
+      var current = await Store.list();
+      var demoIdSet = new Set(demoIds);
+      var demoVideos = { 'gradient-descent': true, 'css-grid-10': true, 'climate-briefing': true };
+      function isLegacyDemo(m) {
+        return m && demoVideos[m.videoId] && (m.thumbnail === null || m.thumbnail === undefined);
+      }
+
+      // Collect all demo moment ids (stable + legacy).
+      var toRemove = [];
+      current.forEach(function (m) {
+        if (demoIdSet.has(m.id) || isLegacyDemo(m)) toRemove.push(m.id);
+      });
+
+      if (BACKEND_URL && toRemove.length) {
+        for (var i = 0; i < toRemove.length; i++) {
+          var delRes = await fetchBackend('/api/moments/' + encodeURIComponent(toRemove[i]), {
+            method: 'DELETE'
+          });
+          if (!delRes.ok && delRes.status !== 404) {
+            setStatus('offline');
+            throw backendError(delRes, 'Backend unavailable — demo data not removed');
+          }
+        }
+        setStatus('online');
+      }
+
+      // Remove demo moments from local cache. Never touches real user moments.
+      var next = current.filter(function (m) {
+        return !demoIdSet.has(m.id) && !isLegacyDemo(m);
+      });
+      write(next);
+
+      writeDemoIds([]);
+      writeDemoState('off');
+      return { total: next.length, removed: current.length - next.length };
+    },
+
+    importJSON: async function (text) {
+      var incoming = G.parseMomentsJSON(text);
+      var current = await Store.list();
+      var seen = new Set(current.map(function (m) { return m.id; }));
+      var newMoments = [];
+      incoming.forEach(function (m) {
+        if (!seen.has(m.id)) {
+          seen.add(m.id);
+          newMoments.push(m);
+        }
+      });
+      if (newMoments.length && BACKEND_URL) {
+        var res = await fetchBackend('/api/moments/sync', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(parsed)
+          body: JSON.stringify(newMoments.map(toPayload))
         });
         if (!res.ok) {
-          if (!res.status) setStatus('offline');
+          setStatus('offline');
           throw backendError(res, 'Backend unavailable — import not saved');
         }
         setStatus('online');
@@ -239,6 +360,103 @@
 
     clear: function () {
       return Store.replaceAll([]);
+    },
+
+    /* ---------- Tags (built-in + custom) ---------- */
+    Tags: {
+      list: async function () {
+        if (!BACKEND_URL) {
+          var local = [];
+          try {
+            local = JSON.parse(localStorage.getItem('tags.v1') || '[]');
+          } catch (e) { local = []; }
+          return Array.isArray(local) ? local : [];
+        }
+        var res = await fetchBackend('/api/tags', { method: 'GET' });
+        if (res.ok && Array.isArray(res.data)) {
+          res.data.forEach(function (t) {
+            try { G.registerTag(t); } catch (e) { /* ignore */ }
+          });
+          setStatus('online');
+          return res.data;
+        }
+        setStatus('offline');
+        return [];
+      },
+
+      add: async function (tag) {
+        if (!BACKEND_URL) {
+          var local = [];
+          try { local = JSON.parse(localStorage.getItem('tags.v1') || '[]'); } catch (e) { local = []; }
+          var def = Object.assign({ id: G.uid(), moment_count: 0 }, tag);
+          local.push(def);
+          try { localStorage.setItem('tags.v1', JSON.stringify(local)); } catch (e) { /* storage full/blocked */ }
+          try { G.registerTag(def); } catch (e) { /* ignore */ }
+          return def;
+        }
+        var res = await fetchBackend('/api/tags', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(tag)
+        });
+        if (!res.ok) {
+          setStatus('offline');
+          throw backendError(res, 'Backend unavailable — tag not created');
+        }
+        setStatus('online');
+        var saved = res.data || tag;
+        try { G.registerTag(saved); } catch (e) { /* ignore */ }
+        return saved;
+      },
+
+      update: async function (id, patch) {
+        if (!BACKEND_URL) {
+          var local = [];
+          try { local = JSON.parse(localStorage.getItem('tags.v1') || '[]'); } catch (e) { local = []; }
+          var idx = local.findIndex(function (t) { return t && t.id === id; });
+          if (idx === -1) throw new Error('Tag not found');
+          local[idx] = Object.assign({}, local[idx], patch);
+          try { localStorage.setItem('tags.v1', JSON.stringify(local)); } catch (e) { /* ignore */ }
+          try { G.registerTag(local[idx]); } catch (e) { /* ignore */ }
+          return local[idx];
+        }
+        var res = await fetchBackend('/api/tags/' + encodeURIComponent(id), {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch)
+        });
+        if (!res.ok) {
+          setStatus('offline');
+          throw backendError(res, 'Backend unavailable — tag not updated');
+        }
+        setStatus('online');
+        var saved = res.data;
+        try { G.registerTag(saved); } catch (e) { /* ignore */ }
+        return saved;
+      },
+
+      remove: async function (id) {
+        if (BACKEND_URL) {
+          var res = await fetchBackend('/api/tags/' + encodeURIComponent(id), {
+            method: 'DELETE'
+          });
+          if (!res.ok && res.status !== 404) {
+            setStatus('offline');
+            throw backendError(res, 'Backend unavailable — tag not deleted');
+          }
+          setStatus('online');
+        }
+        var local = [];
+        try { local = JSON.parse(localStorage.getItem('tags.v1') || '[]'); } catch (e) { local = []; }
+        local = local.filter(function (t) { return t && t.id !== id; });
+        try { localStorage.setItem('tags.v1', JSON.stringify(local)); } catch (e) { /* ignore */ }
+        // Unregister from the model so it is no longer accepted as a tag.
+        if (G.TAG_BY_ID && G.TAG_BY_ID[id]) {
+          delete G.TAG_BY_ID[id];
+          G.TAGS = G.TAGS.filter(function (t) { return t && t.id !== id; });
+        }
+        return true;
+      }
     },
 
     getStatus: function () {
