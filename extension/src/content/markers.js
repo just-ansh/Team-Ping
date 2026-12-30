@@ -197,15 +197,6 @@
       openCardEdit(card, m, pct);
     });
     foot.appendChild(editBtn);
-    var copyBtn = document.createElement('button');
-    copyBtn.className = 'ed';
-    copyBtn.type = 'button';
-    copyBtn.textContent = 'Copy link';
-    copyBtn.addEventListener('click', function (ev) {
-      ev.stopPropagation();
-      copyMomentLink(m);
-    });
-    foot.appendChild(copyBtn);
     var removeBtn = document.createElement('button');
     removeBtn.className = 'rm';
     removeBtn.type = 'button';
@@ -356,15 +347,6 @@
     placeCard(card, pct);
     state.card = card;
     state.cardFor = m.id;
-  }
-
-  function copyMomentLink(m) {
-    if (!G.copyText || !G.momentLink) return;
-    var url = G.momentLink(m);
-    if (!url) return;
-    G.copyText(url).then(function () {
-      if (G.Overlay && G.Overlay.toast) G.Overlay.toast('Link copied 🔗');
-    }).catch(function () {});
   }
 
   function jumpTo(m) {

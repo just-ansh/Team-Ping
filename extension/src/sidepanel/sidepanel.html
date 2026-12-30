@@ -48,10 +48,24 @@
 
   <footer class="foot">
     <div class="sync"><span class="g"></span> All moments synced ✨</div>
+    <div class="importbox" id="importbox" hidden>
+      <div class="importbox-head">
+        <span>Import JSON</span>
+        <button class="imp-x" id="import-close" type="button" title="Close import">✕</button>
+      </div>
+      <textarea id="import-text" class="import-text" placeholder="Paste moments JSON here…" spellcheck="false"></textarea>
+      <div class="importbox-actions">
+        <button class="btn ghost" id="import-file-btn" type="button">Choose .json file</button>
+        <button class="btn coral" id="import-confirm" type="button">Import</button>
+      </div>
+      <div class="importbox-hint">…or drop a .json file anywhere in this panel</div>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+    </div>
     <div class="acts">
       <button class="btn ghost" id="queue-toggle">Queue: off</button>
       <button class="btn ghost" id="chapters-toggle">Chapters: off</button>
       <button class="btn ghost" id="export" title="Copy all moments as JSON">Export JSON</button>
+      <button class="btn ghost" id="import-btn" title="Import moments from JSON text or file">Import JSON</button>
       <button class="btn coral" id="dashboard">Open dashboard ↗</button>
     </div>
     <div class="toast" id="toast">Copied ✨</div>

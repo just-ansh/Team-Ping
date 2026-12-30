@@ -59,13 +59,14 @@ python -m http.server 8080     # or any static server
 
 - **Quick Mark** saves with no typing (annotate later): press `Alt+Shift+Q` on a YouTube video, or use the overlay’s Quick Mark button.
 - Tags: 🔥 important · ❓ confusing · 📌 clip — tagged timeline pins show the tag’s actual emoji; untagged moments stay colored circles (chapter pins stay gray circles).
-- Hover a pin → preview note/tag, **Jump Back**, **✏️ Edit** (note + tag), **Copy link**, or **Remove**; click → Jump Back to the exact second. Side-panel rows can also be edited inline.
+- Hover a pin → preview note/tag, **Jump Back**, **✏️ Edit** (note + tag), or **Remove**; click → Jump Back to the exact second. Side-panel rows can also be edited inline, and row actions wrap onto the next line when the panel is narrow.
 - In-player tools (top-left of the player): **Loop** and **+Queue** chips.
 
 ## Data & sync (local-first, Firebase-ready)
 
 - Extension stores moments in `chrome.storage.local`; website in `localStorage`. Zero setup, private, demo-safe.
 - **Sync path for the demo:** side panel **Export JSON** (copies to clipboard) → gallery **📋 Paste JSON** (or **⬆ Import JSON** file).
+- **Moving to another browser/computer:** side panel **Import JSON** opens an import box that accepts pasted JSON, a **Choose .json file** picker, or a `.json` file dropped anywhere on the panel. Imports merge with existing moments (deduped by id) and refresh pins, panel and badge instantly.
 - **Firebase hook:** paste a web config into `website/config.js` (`window.MOMENTS_FIREBASE_CONFIG`) to enable live sync later — the store adapter is the single swap point (same `Moments.Store` interface on both sides).
 - **✨ Demo data** button in the gallery sidebar loads 3 videos · 13 moments so the gallery is never empty on stage.
 
@@ -78,7 +79,7 @@ python -m http.server 8080     # or any static server
 5. Open the gallery (`localhost:8080/gallery.html`) — paste the extension JSON (or use demo data) → the video card lists the moments.
 6. Click **Copy study guide** → Markdown with ordered timestamps + links.
 
-Side panel (`Alt+Shift+L`) shows the same list anywhere, with Jump Back, Copy link and Remove per row — plus the Queue/Chapters footer toggles.
+Side panel (`Alt+Shift+L`) shows the same list anywhere, with Jump Back, Edit and Remove per row (wrapping onto a new line when narrow) — plus the Queue/Chapters toggles and Export/Import JSON in the footer.
 
 ## Testing
 
@@ -88,7 +89,7 @@ node scripts/ext-smoke2.mjs       # phase 2: hover preview, click-jump, side pan
 ```
 Requires headless Edge started with `--load-extension=… --remote-debugging-port=9334` (see script headers). Update `PORT` / `EXT_ID` if your unpacked id differs. Unit check for exporters: see `shared/exporters.js` (pure functions).
 
-> The later workflow features (speed, copy link, loop, chapters, queue, remove, smart Jump Back, capture hardening) were validated with CDP scripts against a fresh Edge profile; the results and date-stamped notes are recorded in [MILESTONES.md](MILESTONES.md).
+> The later workflow features (speed, loop, chapters, queue, remove, smart Jump Back, capture hardening, editable moments, Quick Mark shortcut, emoji pins, JSON import, wrapping side-panel actions) were validated with CDP scripts against a fresh Edge profile; the results and date-stamped notes are recorded in [MILESTONES.md](MILESTONES.md).
 
 ## Mockups
 
@@ -104,7 +105,8 @@ A speed pill (top-right of the player) toggles fast-forward. Off by default; cli
 
 ## Player workflow features
 
-- **Copy moment link** — every pin's hover card and every side-panel row has **Copy link**. It copies a clean, plain YouTube URL with a timestamp: `https://www.youtube.com/watch?v=<id>&t=<seconds>s`. Study-guide and evidence-list exports use the same link format (`Moments.momentLink` in `shared/model.js`).
+- **Moment links in exports** — study-guide and evidence-list exports include a clean, plain YouTube URL with a timestamp: `https://www.youtube.com/watch?v=<id>&t=<seconds>s` (`Moments.momentLink` in `shared/model.js`). The per-note **Copy link** buttons were removed as redundant.
+- **Import JSON** — the side-panel footer **Import JSON** button toggles an import box accepting pasted JSON, a file picker, or a `.json` file dropped anywhere on the panel. Imports merge with existing moments, skip duplicate ids, and refresh pins, rows and badge via storage change.
 - **Editable moments** — every pin's hover card and every side-panel row has **✏️ Edit**. Edit the note in a textarea and change or clear the tag with chips (`Ctrl+Enter` saves, `Esc` cancels); saving updates storage, pins, emoji shape, side panel, badge and exports. Quick marks become normal annotated moments this way. Virtual chapter pins remain non-editable.
 - **Remove moments** — every pin's hover card and every side-panel row has **Remove**. Deletion updates storage immediately, removing the pin, panel row and toolbar badge count. Virtual chapter pins have no Remove (they are never stored).
 - **Smart Jump Back** — if the moment's video is already open in a tab, Jump Back seeks that tab in place and focuses it instead of opening a duplicate; otherwise it opens the link at the right timestamp.
@@ -116,7 +118,8 @@ A speed pill (top-right of the player) toggles fast-forward. Off by default; cli
 
 **Shipped**
 - Speed control (up to 5x + optional ad speedup, default off)
-- Copy moment link (plain timestamped URL)
+- Moment links in study guide / evidence list exports (per-note Copy link removed)
+- Import JSON (paste, file picker, drag & drop)
 - Edit moments (note + tag, pin card + side panel)
 - Quick Mark shortcut (`Alt+Shift+Q`)
 - Tag-emoji timeline pins
