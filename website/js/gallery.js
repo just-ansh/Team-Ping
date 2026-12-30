@@ -278,34 +278,61 @@
     });
   });
 
-  /* data import/export */
+  /* data import/export (backed by /api/moments/export and /api/moments/import) */
+  function downloadText(text, filename) {
+    var blob = new Blob([text], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'moments-export.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
   function exportAll() {
-    G.downloadJSON(state.moments, 'moments-export.json');
-    toast('Exported ' + state.moments.length + ' moments ⬇');
+    return store.exportJSON().then(function (json) {
+      downloadText(json, 'moments-export.json');
+      toast('Exported ' + state.moments.length + ' moments ⬇');
+    }).catch(function (e) {
+      toast('Export failed: ' + (e.message || 'backend unavailable'));
+    });
   }
   document.getElementById('btn-export').addEventListener('click', exportAll);
   document.getElementById('nav-export').addEventListener('click', exportAll);
+
+  function importSummary(res) {
+    var added = (res && res.added) || 0;
+    var skipped = (res && res.skipped) || 0;
+    var msg = added > 0
+      ? 'Imported ' + added + ' new moment' + (added === 1 ? '' : 's') + ' ✨'
+      : 'No new moments — already in your library';
+    if (skipped > 0) msg += ' · ' + skipped + ' skipped';
+    return msg;
+  }
+
+  function importText(text) {
+    return store.importJSON(text).then(function (res) {
+      toast(importSummary(res));
+      return refresh();
+    }).catch(function (e) { toast('Import failed: ' + e.message); });
+  }
 
   document.getElementById('btn-import').addEventListener('click', function () {
     document.getElementById('file-import').click();
   });
   document.getElementById('btn-paste').addEventListener('click', function () {
-    var text = window.prompt('Paste moments JSON (e.g. copied from the extension’s Export JSON):');
+    var text = window.prompt('Paste moments JSON to import:');
     if (!text || !text.trim()) return;
-    store.importJSON(text.trim()).then(function (res) {
-      toast('Imported ' + res.added + ' new moment' + (res.added === 1 ? '' : 's') + ' ✨');
-      refresh();
-    }).catch(function (e) { toast('Import failed: ' + e.message); });
+    importText(text.trim());
   });
   document.getElementById('file-import').addEventListener('change', function (ev) {
     var file = ev.target.files && ev.target.files[0];
     if (!file) return;
     var reader = new FileReader();
     reader.onload = function () {
-      store.importJSON(String(reader.result)).then(function (res) {
-        toast('Imported ' + res.added + ' new moment' + (res.added === 1 ? '' : 's') + ' ✨');
-        refresh();
-      }).catch(function (e) { toast('Import failed: ' + e.message); });
+      importText(String(reader.result));
     };
     reader.readAsText(file);
     ev.target.value = '';

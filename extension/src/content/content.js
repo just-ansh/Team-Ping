@@ -48,7 +48,6 @@
     G.Markers.init(store);
     if (G.SpeedPill) G.SpeedPill.init(store);
     if (G.PlayerTools) G.PlayerTools.init(store);
-    if (G.Chapters) G.Chapters.init(store);
     syncBadge();
     // keep the toolbar badge in sync when moments are removed elsewhere (e.g. side panel)
     store.onChange(function () { syncBadge(); });

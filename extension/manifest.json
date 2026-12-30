@@ -31,12 +31,10 @@
       "matches": ["*://www.youtube.com/*", "*://youtube.com/*"],
       "js": [
         "src/lib/model.js",
-        "src/lib/exporters.js",
         "src/lib/store.js",
         "src/content/youtube.js",
         "src/content/overlay.js",
         "src/content/markers.js",
-        "src/content/chapters.js",
         "src/content/player-tools.js",
         "src/content/speed-pill.js",
         "src/content/content.js"

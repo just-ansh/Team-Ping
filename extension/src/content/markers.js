@@ -13,17 +13,10 @@
     timer: null,
     initialized: false,
     store: null,
-    chSig: '',
     editingId: null,
     saveEdit: null,
     cancelEdit: null
   };
-
-  function chapterSignature() {
-    if (!(G.Chapters && typeof G.Chapters.isEnabled === 'function' && G.Chapters.isEnabled())) return 'off';
-    var chs = (typeof G.Chapters.list === 'function') ? G.Chapters.list() : [];
-    return JSON.stringify(chs || []);
-  }
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -48,7 +41,6 @@
       'display:flex;align-items:center;justify-content:center;line-height:1;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;}',
       '.mk-pin.emoji{width:20px;height:20px;border:none;background:transparent !important;box-shadow:none;font-size:17px;',
       'filter:drop-shadow(0 1px 2px rgba(0,0,0,.65));}',
-      '.mk-pin.chapter{background:#9C9087 !important;border:2.5px solid #fff;}',
       '.mk-pin:hover,.mk-pin:focus-visible{width:16px;height:16px;box-shadow:0 0 0 5px rgba(255,138,101,.35),0 3px 8px rgba(0,0,0,.5);outline:none;}',
       '.mk-pin.emoji:hover,.mk-pin.emoji:focus-visible{width:20px;height:20px;box-shadow:none;',
       'filter:drop-shadow(0 0 4px rgba(255,138,101,.85)) drop-shadow(0 2px 3px rgba(0,0,0,.6));transform:translate(-50%,-50%) scale(1.18);}',
@@ -407,30 +399,6 @@
       });
       layer.appendChild(pin);
     });
-
-    // virtual chapter pins (description timestamps), when chapters are enabled
-    if (G.Chapters && typeof G.Chapters.isEnabled === 'function' && G.Chapters.isEnabled()) {
-      var chs = (typeof G.Chapters.list === 'function') ? G.Chapters.list() : [];
-      chs.forEach(function (c) {
-        if (!c || !isFinite(c.timestamp) || c.timestamp < 0 || c.timestamp > dur) return;
-        var pct = (c.timestamp / dur) * 100;
-        if (pct < 0 || pct > 100) return;
-        var pin = document.createElement('button');
-        pin.type = 'button';
-        pin.className = 'mk-pin chapter';
-        pin.style.left = pct + '%';
-        pin.title = (c.title ? c.title + ' — ' : '') + G.formatTime(c.timestamp);
-        pin.setAttribute('aria-label', 'Chapter at ' + G.formatTime(c.timestamp));
-        pin.addEventListener('click', function (ev) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          G.Youtube.seek(c.timestamp);
-          G.Youtube.play();
-          hideCard();
-        });
-        layer.appendChild(pin);
-      });
-    }
   }
 
   var Markers = {
@@ -469,11 +437,6 @@
         if (root) ro.observe(root);
       }
       state.timer = setInterval(function () {
-        var chSig = chapterSignature();
-        if (chSig !== state.chSig) {
-          state.chSig = chSig;
-          render();
-        }
         if (!positionLayer()) return;
         // duration can appear late (metadata load); re-render when it becomes available
         var dur = G.Youtube.duration();

@@ -8,12 +8,12 @@ CORS configured for local website (http://localhost:8080) and Chrome extension
 import json
 import os
 from datetime import datetime, timezone
-from typing import List, Optional
+from typing import Any, List, Optional
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Query, status
+from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 # ---------------------------------------------------------------------------
 # Persistent JSON-file storage (no database)
@@ -97,6 +97,19 @@ class SyncResult(BaseModel):
     total: int
     added: int
     updated: int
+
+
+class ExportPayload(BaseModel):
+    app: str = "moments"
+    version: int = 1
+    exportedAt: str
+    moments: List[Moment]
+
+
+class ImportResult(BaseModel):
+    total: int
+    added: int
+    skipped: int
 
 
 def build_moment_entry(
@@ -233,6 +246,69 @@ def replace_moments(moments: List[MomentCreate]):
             stored.append(entry)
     write_moments(stored)
     return stored
+
+
+@app.get("/api/moments/export", response_model=ExportPayload)
+def export_moments():
+    """Return all stored moments in the portable JSON backup envelope."""
+    return {
+        "app": "moments",
+        "version": 1,
+        "exportedAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "moments": read_moments(),
+    }
+
+
+@app.post("/api/moments/import", response_model=ImportResult)
+def import_moments(payload: Any = Body(...)):
+    """Merge an exported JSON array or envelope into the stored collection.
+
+    New ids are added, duplicates already stored are skipped, and invalid
+    entries are ignored. Reports the resulting total plus added/skipped counts.
+    """
+    if isinstance(payload, dict):
+        items = payload.get("moments")
+    else:
+        items = payload
+    if not isinstance(items, list):
+        raise HTTPException(
+            status_code=422,
+            detail="Expected a list of moments or an object with a moments list",
+        )
+
+    stored = read_moments()
+    by_id = {m.get("id"): i for i, m in enumerate(stored) if m.get("id")}
+    now = int(datetime.now(timezone.utc).timestamp() * 1000)
+    added = 0
+    skipped = 0
+    valid_count = 0
+
+    for raw in items:
+        if not isinstance(raw, dict):
+            skipped += 1
+            continue
+        try:
+            moment = MomentCreate(**raw)
+        except (ValidationError, TypeError):
+            skipped += 1
+            continue
+        valid_count += 1
+        if moment.id and moment.id in by_id:
+            skipped += 1
+            continue
+        entry = build_moment_entry(moment, now)
+        by_id[entry["id"]] = len(stored)
+        stored.append(entry)
+        added += 1
+
+    if items and valid_count == 0:
+        raise HTTPException(
+            status_code=422,
+            detail="No valid moments in JSON",
+        )
+    if added:
+        write_moments(stored)
+    return {"total": len(stored), "added": added, "skipped": skipped}
 
 
 @app.get("/api/moments/{moment_id}", response_model=Moment)

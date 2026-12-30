@@ -1,14 +1,13 @@
 # Copies shared/ core into the extension and website copies (run after editing shared/)
 $root = Split-Path $PSScriptRoot -Parent
-$files = @('model.js', 'exporters.js')
-$targets = @(
-  (Join-Path $root 'extension\src\lib'),
-  (Join-Path $root 'website\js')
-)
-foreach ($t in $targets) {
-  New-Item -ItemType Directory -Force -Path $t | Out-Null
-  foreach ($f in $files) {
-    Copy-Item -Force (Join-Path $root "shared\$f") (Join-Path $t $f)
-    Write-Host "synced shared\$f -> $t\$f"
-  }
+$extLib = Join-Path $root 'extension\src\lib'
+$webJs = Join-Path $root 'website\js'
+New-Item -ItemType Directory -Force -Path $extLib, $webJs | Out-Null
+
+Copy-Item -Force (Join-Path $root 'shared\model.js') (Join-Path $extLib 'model.js')
+Write-Host "synced shared\model.js -> $extLib\model.js"
+
+foreach ($f in @('model.js', 'exporters.js')) {
+  Copy-Item -Force (Join-Path $root "shared\$f") (Join-Path $webJs $f)
+  Write-Host "synced shared\$f -> $webJs\$f"
 }

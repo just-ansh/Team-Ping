@@ -1,5 +1,5 @@
 /* moments — MV3 service worker (classic; importScripts shared libs) */
-importScripts('./lib/model.js', './lib/exporters.js', './lib/store.js');
+importScripts('./lib/model.js', './lib/store.js');
 
 var DASHBOARD_FALLBACK = 'http://localhost:8080/gallery.html';
 var BACKEND_URL = 'http://127.0.0.1:8000';
@@ -350,13 +350,6 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     dashboardUrl().then(function (url) {
       chrome.tabs.create({ url: url });
       sendResponse({ ok: true });
-    });
-    return true;
-  }
-
-  if (msg.type === 'exportMoments') {
-    Moments.Store.exportJSON().then(function (json) {
-      sendResponse({ ok: true, json: json });
     });
     return true;
   }

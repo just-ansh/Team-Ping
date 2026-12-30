@@ -182,36 +182,59 @@
     },
 
     importJSON: async function (text) {
-      var incoming = G.parseMomentsJSON(text);
-      var current = await Store.list();
-      var seen = new Set(current.map(function (m) { return m.id; }));
-      var newMoments = [];
-      incoming.forEach(function (m) {
-        if (!seen.has(m.id)) {
-          seen.add(m.id);
-          newMoments.push(m);
-        }
-      });
-      if (newMoments.length && BACKEND_URL) {
-        var res = await fetchBackend('/api/moments/sync', {
+      var parsed;
+      try {
+        parsed = typeof text === 'string' ? JSON.parse(text) : text;
+      } catch (e) {
+        throw new Error('Invalid JSON');
+      }
+      if (BACKEND_URL) {
+        var res = await fetchBackend('/api/moments/import', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(newMoments.map(toPayload))
+          body: JSON.stringify(parsed)
         });
         if (!res.ok) {
-          setStatus('offline');
+          if (!res.status) setStatus('offline');
           throw backendError(res, 'Backend unavailable — import not saved');
         }
         setStatus('online');
+        var result = res.data || {};
+        await Store.list();
+        return {
+          total: result.total,
+          added: result.added || 0,
+          skipped: result.skipped || 0
+        };
       }
-      var list = current.concat(newMoments);
-      write(list);
-      return { total: list.length, added: newMoments.length };
+      var incoming = G.parseMomentsJSON(parsed);
+      var current = await Store.list();
+      var seen = new Set(current.map(function (m) { return m.id; }));
+      var added = 0;
+      var skipped = 0;
+      incoming.forEach(function (m) {
+        if (!seen.has(m.id)) {
+          seen.add(m.id);
+          current.push(m);
+          added += 1;
+        } else {
+          skipped += 1;
+        }
+      });
+      write(current);
+      return { total: current.length, added: added, skipped: skipped };
     },
 
     exportJSON: async function () {
-      var list = await Store.list();
-      return G.momentsToJSON(list);
+      if (BACKEND_URL) {
+        var res = await fetchBackend('/api/moments/export', { method: 'GET' });
+        if (res.ok && res.data) {
+          setStatus('online');
+          return JSON.stringify(res.data, null, 2);
+        }
+        setStatus('offline');
+      }
+      return G.momentsToJSON(read());
     },
 
     clear: function () {

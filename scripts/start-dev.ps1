@@ -1,6 +1,5 @@
 # start-dev.ps1 - create venv if needed, install requirements if changed,
 # stop old dev services listening on 8000/8080, then start FastAPI backend + static website
-param([switch]$Force)
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $PSScriptRoot
@@ -81,7 +80,7 @@ function Wait-PortFree {
 }
 
 function Stop-OldDevServices {
-  param([int[]]$Ports = @(8000, 8080), [switch]$ForceKill)
+  param([int[]]$Ports = @(8000, 8080))
   foreach ($port in $Ports) {
     $listenerPids = @(Get-PortListenerPids -Port $port)
     if ($listenerPids.Count -eq 0) { continue }
@@ -89,15 +88,15 @@ function Stop-OldDevServices {
       $proc = Get-CimInstance Win32_Process -Filter "ProcessId = $listenerPid" -ErrorAction SilentlyContinue
       $name = if ($proc) { $proc.Name } else { 'unknown' }
       $cmd = if ($proc -and $proc.CommandLine) { $proc.CommandLine.Trim() } else { '' }
-      if (-not $ForceKill -and -not (Test-IsOurDevService -Port $port -Proc $proc)) {
-        throw "Port $port is in use by $name (PID $listenerPid): $cmd`nStop it manually or rerun with -Force."
+      if (-not (Test-IsOurDevService -Port $port -Proc $proc)) {
+        throw "Port $port is in use by $name (PID $listenerPid): $cmd`nStop it manually before retrying."
       }
       Write-Host "Stopping old dev service on port $port (PID $listenerPid`: $name $cmd)"
       if ($proc -and $proc.ParentProcessId) {
         $parentPid = [int]$proc.ParentProcessId
         if ($parentPid -gt 0 -and $parentPid -ne $listenerPid) {
           $parentProc = Get-CimInstance Win32_Process -Filter "ProcessId = $parentPid" -ErrorAction SilentlyContinue
-          if ($parentProc -and ($ForceKill -or (Test-IsOurDevService -Port $port -Proc $parentProc))) {
+          if ($parentProc -and (Test-IsOurDevService -Port $port -Proc $parentProc)) {
             Stop-ProcessTree -ProcessId $parentPid
           }
         }
@@ -134,7 +133,7 @@ try {
     Set-Content -Path $hashFile -Value $requirementsHash -NoNewline -Encoding ASCII
   }
 
-  Stop-OldDevServices -Ports @(8000, 8080) -ForceKill:$Force
+  Stop-OldDevServices -Ports @(8000, 8080)
 
   Write-Host 'Starting backend...'
   $backend = Start-Process -FilePath $venvPython `

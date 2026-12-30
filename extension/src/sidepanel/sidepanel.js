@@ -3,25 +3,16 @@
   'use strict';
   var G = window.Moments;
   var store = G.Store;
-  var state = { query: '', tag: '', moments: [], queueEnabled: false, chaptersEnabled: false, editingId: null };
+  var state = { query: '', tag: '', moments: [], queueEnabled: false, editingId: null };
 
-  var appEl = document.querySelector('.app');
   var listEl = document.getElementById('list');
   var countEl = document.getElementById('count');
   var qEl = document.getElementById('q');
   var toastEl = document.getElementById('toast');
-  var importBox = document.getElementById('importbox');
-  var importTextEl = document.getElementById('import-text');
-  var importFileEl = document.getElementById('import-file');
-  var importBtn = document.getElementById('import-btn');
-  var importCloseBtn = document.getElementById('import-close');
-  var importFileBtn = document.getElementById('import-file-btn');
-  var importConfirmBtn = document.getElementById('import-confirm');
   var qnextEl = document.getElementById('qnext');
   var qnextListEl = document.getElementById('qnext-list');
   var qnextAddBtn = document.getElementById('qnext-add');
   var qnextClearBtn = document.getElementById('qnext-clear');
-  var chaptersToggleBtn = document.getElementById('chapters-toggle');
   var queueToggleBtn = document.getElementById('queue-toggle');
 
   function toast(text) {
@@ -300,22 +291,11 @@
   function refreshSettings() {
     return store.getSettings().then(function (s) {
       state.queueEnabled = !!(s && s.queue && s.queue.enabled);
-      state.chaptersEnabled = !!(s && s.chapters && s.chapters.enabled);
       if (qnextEl) qnextEl.style.display = state.queueEnabled ? '' : 'none';
-      if (chaptersToggleBtn) {
-        chaptersToggleBtn.textContent = 'Chapters: ' + (state.chaptersEnabled ? 'on' : 'off');
-      }
       if (queueToggleBtn) {
         queueToggleBtn.textContent = 'Queue: ' + (state.queueEnabled ? 'on' : 'off');
       }
       renderQNext();
-    });
-  }
-
-  function toggleChapters() {
-    store.setSettings({ chapters: { enabled: !state.chaptersEnabled } }).then(function (s) {
-      state.chaptersEnabled = !!(s.chapters && s.chapters.enabled);
-      if (chaptersToggleBtn) chaptersToggleBtn.textContent = 'Chapters: ' + (state.chaptersEnabled ? 'on' : 'off');
     });
   }
 
@@ -350,133 +330,6 @@
     render();
   });
 
-  document.getElementById('export').addEventListener('click', function () {
-    G.copyText(G.momentsToJSON(state.moments)).then(function () {
-      toast('Moments JSON copied — paste it in the website ✨');
-    }).catch(function () {
-      toast('Copy failed — check permissions');
-    });
-  });
-
-  /* ---------------- Import JSON (paste, file picker, drag & drop) ---------------- */
-  function openImportBox() {
-    if (!importBox) return;
-    importBox.hidden = false;
-    if (importTextEl) {
-      setTimeout(function () { try { importTextEl.focus(); } catch (e) {} }, 0);
-    }
-  }
-
-  function closeImportBox() {
-    if (importBox) importBox.hidden = true;
-    if (appEl) appEl.classList.remove('dragging');
-  }
-
-  function runImport(text) {
-    text = String(text || '').trim();
-    if (!text) { toast('Paste JSON or drop a .json file first'); return; }
-    store.importJSON(text).then(function (res) {
-      var added = (res && res.added) || 0;
-      if (added > 0) {
-        toast('Imported ' + added + ' new moment' + (added === 1 ? '' : 's') + ' ✨');
-      } else {
-        toast('No new moments — already in your library');
-      }
-      if (importTextEl) importTextEl.value = '';
-      closeImportBox();
-      refresh();
-    }).catch(function () {
-      toast('Import failed — check the JSON');
-    });
-  }
-
-  function importFile(file) {
-    if (!file) return;
-    var name = String(file.name || '');
-    var type = String(file.type || '');
-    if (name && !/\.json$/i.test(name) && !/json/i.test(type)) {
-      toast('Please choose a .json file');
-      return;
-    }
-    var reader = new FileReader();
-    reader.onload = function () {
-      var text = String(reader.result || '');
-      if (importTextEl) importTextEl.value = text;
-      runImport(text);
-    };
-    reader.onerror = function () { toast('Couldn’t read that file'); };
-    reader.readAsText(file);
-  }
-
-  function hasDroppedFiles(ev) {
-    var dt = ev.dataTransfer;
-    if (!dt) return false;
-    if (dt.types) {
-      for (var i = 0; i < dt.types.length; i++) {
-        if (dt.types[i] === 'Files') return true;
-      }
-    }
-    return Boolean(dt.files && dt.files.length);
-  }
-
-  if (importBtn) {
-    importBtn.addEventListener('click', function () {
-      if (importBox && !importBox.hidden) {
-        importBox.hidden = true;
-        return;
-      }
-      openImportBox();
-    });
-  }
-  if (importCloseBtn) importCloseBtn.addEventListener('click', closeImportBox);
-  if (importConfirmBtn) {
-    importConfirmBtn.addEventListener('click', function () {
-      runImport(importTextEl ? importTextEl.value : '');
-    });
-  }
-  if (importFileBtn && importFileEl) {
-    importFileBtn.addEventListener('click', function () { importFileEl.click(); });
-    importFileEl.addEventListener('change', function () {
-      var file = importFileEl.files && importFileEl.files[0];
-      if (file) importFile(file);
-      importFileEl.value = '';
-    });
-  }
-  if (importTextEl) {
-    importTextEl.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Escape') {
-        ev.preventDefault();
-        closeImportBox();
-        return;
-      }
-      if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) {
-        ev.preventDefault();
-        runImport(importTextEl.value);
-      }
-    });
-  }
-  if (appEl) {
-    appEl.addEventListener('dragover', function (ev) {
-      if (!hasDroppedFiles(ev)) return;
-      ev.preventDefault();
-      if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'copy';
-      appEl.classList.add('dragging');
-    });
-    appEl.addEventListener('dragleave', function (ev) {
-      if (ev.relatedTarget && appEl.contains(ev.relatedTarget)) return;
-      appEl.classList.remove('dragging');
-    });
-    appEl.addEventListener('drop', function (ev) {
-      if (!hasDroppedFiles(ev)) return;
-      ev.preventDefault();
-      appEl.classList.remove('dragging');
-      var files = ev.dataTransfer && ev.dataTransfer.files;
-      if (!files || !files.length) return;
-      openImportBox();
-      importFile(files[0]);
-    });
-  }
-
   document.getElementById('dashboard').addEventListener('click', function () {
     chrome.runtime.sendMessage({ type: 'openDashboard' }, function (resp) {
       if (!resp || !resp.ok) toast('Couldn’t open dashboard');
@@ -485,7 +338,6 @@
 
   if (qnextAddBtn) qnextAddBtn.addEventListener('click', addCurrentFromSidePanel);
   if (qnextClearBtn) qnextClearBtn.addEventListener('click', clearQueueSidePanel);
-  if (chaptersToggleBtn) chaptersToggleBtn.addEventListener('click', toggleChapters);
   if (queueToggleBtn) queueToggleBtn.addEventListener('click', toggleQueue);
 
   // react to settings changes (toggles) and queue changes from elsewhere

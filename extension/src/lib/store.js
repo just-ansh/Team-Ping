@@ -10,23 +10,25 @@
      settings.v1 blobs (e.g. from an older version) keep working. */
   var DEFAULTS = {
     speed: { enabled: false, rate: 2, adEnabled: false, adRate: 5 },
-    chapters: { enabled: false },
     queue: { enabled: false }
   };
 
   function normSettings(cur) {
     var out = {};
-    ['speed', 'chapters', 'queue'].forEach(function (k) {
+    ['speed', 'queue'].forEach(function (k) {
       out[k] = {};
       for (var p in DEFAULTS[k]) out[k][p] = DEFAULTS[k][p];
     });
     cur = (cur && typeof cur === 'object') ? cur : {};
-    ['speed', 'chapters', 'queue'].forEach(function (k) {
+    ['speed', 'queue'].forEach(function (k) {
       if (cur[k] && typeof cur[k] === 'object') {
         for (var p in DEFAULTS[k]) if (cur[k][p] !== undefined) out[k][p] = cur[k][p];
       }
     });
-    for (var k2 in cur) if (!Object.prototype.hasOwnProperty.call(out, k2)) out[k2] = cur[k2];
+    for (var k2 in cur) {
+      if (k2 === 'chapters') continue;
+      if (!Object.prototype.hasOwnProperty.call(out, k2)) out[k2] = cur[k2];
+    }
     return out;
   }
 
@@ -175,32 +177,6 @@
       await chrome.storage.local.set((function (o) { o[KEY] = list; return o; })({}));
       syncToBackend('syncAll', {});
       return list;
-    },
-
-    /* Merge imported moments; keeps existing ids, skips duplicates. */
-    importJSON: async function (text) {
-      var incoming = G.parseMomentsJSON(text);
-      var list = await Store.list();
-      var seen = new Set(list.map(function (m) { return m.id; }));
-      var added = 0;
-      var newMoments = [];
-      incoming.forEach(function (m) {
-        if (!seen.has(m.id)) {
-          list.push(m);
-          seen.add(m.id);
-          added += 1;
-          newMoments.push(m);
-        }
-      });
-      await chrome.storage.local.set((function (o) { o[KEY] = list; return o; })({}));
-      newMoments.forEach(function (m) {
-        syncToBackend('create', { moment: toPayload(m) });
-      });
-      return { total: list.length, added: added };
-    },
-
-    exportJSON: async function () {
-      return G.momentsToJSON(await Store.list());
     },
 
     onChange: function (cb) {
