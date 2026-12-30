@@ -48,6 +48,8 @@ The script creates `backend\.venv` if missing, installs `backend/requirements.tx
 - static website on http://localhost:8080
 Open http://localhost:8080/gallery.html.
 
+If old dev services are still listening on ports `8000`/`8080`, the script stops those dev processes automatically before starting fresh ones. If another (unrelated) process holds a port, it stops with a clear message; rerun with `-Force` to stop it too.
+
 To start only the website: `cd website; python -m http.server 8080`.
 To start only the backend: `cd backend; .venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000`.
 
