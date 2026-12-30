@@ -2,6 +2,7 @@
 importScripts('./lib/model.js', './lib/exporters.js', './lib/store.js');
 
 var DASHBOARD_FALLBACK = 'http://localhost:8080/gallery.html';
+var BACKEND_URL = 'http://127.0.0.1:8000';
 
 function dashboardUrl() {
   return chrome.storage.local.get('settings.v1').then(function (data) {
@@ -234,6 +235,30 @@ chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
       sendResponse({ ok: true, json: json });
     });
     return true;
+  }
+
+  if (msg.type === 'syncToBackend') {
+    (async function () {
+      try {
+        var url = BACKEND_URL + '/api/moments';
+        var options = { method: 'POST', headers: { 'Content-Type': 'application/json' } };
+        if (msg.action === 'delete') {
+          url += '/' + encodeURIComponent(msg.id);
+          options.method = 'DELETE';
+          delete options.body;
+        } else if (msg.action === 'update') {
+          url += '/' + encodeURIComponent(msg.id);
+          options.method = 'PATCH';
+          options.body = JSON.stringify(msg.patch);
+        } else if (msg.action === 'create') {
+          options.body = JSON.stringify(msg.moment);
+        }
+        await fetch(url, options);
+      } catch (e) {
+        // Backend offline — chrome.storage.local remains the local source of truth.
+      }
+    })();
+    return false; // fire-and-forget
   }
 
   return false;
